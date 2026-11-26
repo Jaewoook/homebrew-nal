@@ -167,7 +167,7 @@ When upstream drops Intel macOS support for an unversioned formula (`depends_on 
 
 ### Automated Major Version Preservation & Cask Sync
 - **Major Version Auto-Preservation**: When an unversioned formula advances its major (or `major.minor`) version (e.g. `node` 24 → 26), [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) retrieves the previous Intel-compatible `<formula>@<prev_version>.rb` sibling (along with any referenced `Patches/`), qualifies its tap dependencies, and records it with `is_versioned: true` in `.formula-versions.json`.
-- **Formula & Cask Synchronization Scope**: Unparameterized/scheduled runs of [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) check the default formula scope (`llvm gcc` — pass explicit formula names to sync others) alongside the union of `.cask-versions.json` keys and `Casks/*.rb` filenames from `Homebrew/homebrew-cask`, recording versions and SHA256 digests in `.formula-versions.json` and `.cask-versions.json`.
+- **Formula & Cask Synchronization Scope**: Unparameterized/scheduled runs of [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) check the union of `.formula-versions.json` keys and `Formula/*.rb` filenames (falling back to `llvm gcc` on an empty tap) alongside the union of `.cask-versions.json` keys and `Casks/*.rb` filenames from `Homebrew/homebrew-cask`, with `--with-deps` enabled automatically on `schedule` runs in `sync-upstream.yml`, recording versions and SHA256 digests in `.formula-versions.json` and `.cask-versions.json`.
 
 ---
 

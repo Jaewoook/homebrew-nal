@@ -28,6 +28,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
 jobs:
   sync:
     name: Check and Sync Formulas
@@ -63,7 +67,8 @@ jobs:
           FORMULAS: ${{ inputs.formulas }}
           CASKS: ${{ inputs.casks }}
           FORCE_SYNC: ${{ inputs.force || 'false' }}
-          WITH_DEPS: ${{ inputs.with_deps || 'false' }}
+          WITH_DEPS: ${{ github.event_name == 'schedule' && 'true' || inputs.with_deps || 'false' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GIT_BRANCH: 'main'
         run: |
           EXTRA_ARGS=(--commit --push)

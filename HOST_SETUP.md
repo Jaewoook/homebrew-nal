@@ -130,7 +130,7 @@ If you wish to show the **Verified** badge on GitHub for bottle commits:
 For local maintenance, testing, or manual upstream syncing, use the scripts in `scripts/`:
 
 ```bash
-# Check default scheduled formula scope (llvm gcc) + tracked/local casks without making changes (dry-run)
+# Check all tracked/local formulas + casks without making changes (dry-run)
 ./scripts/sync_formulas.sh --dry-run
 
 # Sync specific formula(s) to latest Intel-compatible upstream version

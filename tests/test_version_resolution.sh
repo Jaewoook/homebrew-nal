@@ -129,4 +129,16 @@ if bash "$SYNC_SCRIPT" -b 2>/dev/null; then
   exit 1
 fi
 
+# 7. Scheduled (unparameterized) mode discovers all tracked formulas from .formula-versions.json + Formula/*.rb
+echo 'class LlvmAT18 < Formula; end' > "${MOCK_WORK}/Formula/llvm@18.rb"
+OUT_SCHED=$(
+  cd "$MOCK_WORK"
+  UPSTREAM_RAW_BASE="file://${MOCK_UPSTREAM}" UPSTREAM_API_BASE="file://${MOCK_UPSTREAM}/api" \
+    bash "$SYNC_SCRIPT" --dry-run
+)
+if ! echo "$OUT_SCHED" | grep -q "Checking formula: node" || ! echo "$OUT_SCHED" | grep -q "Checking formula: llvm@18"; then
+  echo "Assertion failed: scheduled mode should discover formulas from .formula-versions.json and Formula/*.rb: $OUT_SCHED"
+  exit 1
+fi
+
 echo "All version resolution tests passed!"

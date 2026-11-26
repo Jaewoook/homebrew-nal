@@ -173,17 +173,33 @@ fi
 FORMULAS=$(printf '%s' "$FORMULAS" | tr ',\r\n\t' '    ')
 CASKS=$(printf '%s' "$CASKS" | tr ',\r\n\t' '    ')
 
-# If neither formulas nor casks were explicitly provided, default formulas to "llvm gcc"
-# and casks to any tracked keys in .cask-versions.json combined with existing Casks/*.rb
+# If neither formulas nor casks were explicitly provided, default formulas to all tracked
+# keys in .formula-versions.json combined with existing Formula/*.rb (falling back to
+# "llvm gcc" on an empty tap) and casks to .cask-versions.json combined with Casks/*.rb.
 if [[ -z "${FORMULAS// /}" && -z "${CASKS// /}" ]]; then
-  FORMULAS="llvm gcc"
+  FORMULAS_SET=()
+  if [[ -f "$STATE_FILE" ]] && command -v jq >/dev/null 2>&1; then
+    while IFS= read -r k; do
+      [ -n "$k" ] && FORMULAS_SET+=("$k")
+    done < <(jq -r 'keys[]' "$STATE_FILE" 2>/dev/null || true)
+  fi
+  for f in "${FORMULA_DIR}"/*.rb; do
+    [ -f "$f" ] || continue
+    FORMULAS_SET+=("$(basename "$f" .rb)")
+  done
+  if [ ${#FORMULAS_SET[@]} -gt 0 ]; then
+    FORMULAS=$(printf "%s\n" "${FORMULAS_SET[@]}" | sort -u | tr '\n' ' ')
+  else
+    FORMULAS="llvm gcc"
+  fi
+
   CASKS_SET=()
   if [[ -f "$CASK_STATE_FILE" ]] && command -v jq >/dev/null 2>&1; then
     while IFS= read -r k; do
       [ -n "$k" ] && CASKS_SET+=("$k")
     done < <(jq -r 'keys[]' "$CASK_STATE_FILE" 2>/dev/null || true)
   fi
-  for c in Casks/*.rb; do
+  for c in "${CASK_DIR}"/*.rb; do
     [ -f "$c" ] || continue
     CASKS_SET+=("$(basename "$c" .rb)")
   done
