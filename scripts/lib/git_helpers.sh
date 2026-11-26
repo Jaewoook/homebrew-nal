@@ -48,24 +48,6 @@ _with_bot_git_env() {
   local bot_gpg_key="${BOT_GPG_KEY-024D4017DFF5360A}"
 
   (
-    local orig_name orig_email orig_key orig_sign restore_done="false"
-    orig_name=$(git config --local user.name 2>/dev/null || true)
-    orig_email=$(git config --local user.email 2>/dev/null || true)
-    orig_key=$(git config --local user.signingkey 2>/dev/null || true)
-    orig_sign=$(git config --local commit.gpgsign 2>/dev/null || true)
-
-    _restore_bot_git_config() {
-      [ "$restore_done" = "true" ] && return 0
-      restore_done="true"
-      if [ -n "$orig_name" ]; then git config --local user.name "$orig_name"; else git config --local --unset user.name 2>/dev/null || true; fi
-      if [ -n "$orig_email" ]; then git config --local user.email "$orig_email"; else git config --local --unset user.email 2>/dev/null || true; fi
-      if [ -n "$orig_key" ]; then git config --local user.signingkey "$orig_key"; else git config --local --unset user.signingkey 2>/dev/null || true; fi
-      if [ -n "$orig_sign" ]; then git config --local commit.gpgsign "$orig_sign"; else git config --local --unset commit.gpgsign 2>/dev/null || true; fi
-    }
-    trap _restore_bot_git_config EXIT
-    trap 'exit 130' INT
-    trap 'exit 143' TERM
-
     export GIT_AUTHOR_NAME="$bot_name"
     export GIT_AUTHOR_EMAIL="$bot_email"
     export GIT_COMMITTER_NAME="$bot_name"
