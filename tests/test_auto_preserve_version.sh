@@ -82,4 +82,23 @@ if [ "$NODE24_VER" != "24.22.1" ]; then
   exit 1
 fi
 
+# D. Patch bump (same major.minor, empty PREV_CANDIDATES) must succeed under Bash 3.2 set -u
+cat <<'EOF' > "$TMP_DIR/mock_upstream/Formula/n/node.rb"
+class Node < Formula
+  desc "Node JavaScript runtime"
+  url "https://nodejs.org/dist/v26.0.1/node-v26.0.1.tar.gz"
+  version "26.0.1"
+end
+EOF
+(
+  cd "$TMP_DIR"
+  UPSTREAM_RAW_BASE="file://${TMP_DIR}/mock_upstream" \
+  UPSTREAM_API_BASE="file://${TMP_DIR}/mock_upstream/api" \
+  bash "$SYNC_SCRIPT" node
+)
+if ! grep -q 'version "26.0.1"' "$TMP_DIR/Formula/node.rb"; then
+  echo "Assertion failed: Formula/node.rb was not updated on patch bump"
+  exit 1
+fi
+
 echo "All auto-preserve tests passed!"

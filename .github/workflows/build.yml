@@ -150,6 +150,7 @@ jobs:
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
           source scripts/formula_helpers.sh
           git_bot_push_main
+          emit_github_output "pushed" "true"
           final_sha=$(git rev-parse HEAD)
           if [ "$CREATED_DRAFT" = "true" ]; then
             for attempt in 1 2 3; do
@@ -172,12 +173,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CREATED_DRAFT: ${{ steps.release_check.outputs.created_draft }}
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          PUBLISH_PUSHED: ${{ steps.publish.outputs.pushed }}
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_ASK: '1'
           NONINTERACTIVE: '1'
         run: |
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ]; then
+          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ] && [ "${PUBLISH_PUSHED:-false}" != "true" ]; then
             is_draft=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q '.isDraft' 2>/dev/null || echo "false")
             if [ "$is_draft" = "true" ]; then
               gh release delete "$RELEASE_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
@@ -280,6 +282,7 @@ jobs:
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
           source scripts/formula_helpers.sh
           git_bot_push_main
+          emit_github_output "pushed" "true"
           final_sha=$(git rev-parse HEAD)
           if [ "$CREATED_DRAFT" = "true" ]; then
             for attempt in 1 2 3; do
@@ -303,12 +306,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CREATED_DRAFT: ${{ steps.release_check.outputs.created_draft }}
           PUBLISH_OUTCOME: ${{ steps.publish.outcome }}
+          PUBLISH_PUSHED: ${{ steps.publish.outputs.pushed }}
           HOMEBREW_NO_AUTO_UPDATE: '1'
           HOMEBREW_NO_ASK: '1'
           NONINTERACTIVE: '1'
         run: |
           export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ]; then
+          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ] && [ "${PUBLISH_PUSHED:-false}" != "true" ]; then
             is_draft=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q '.isDraft' 2>/dev/null || echo "false")
             if [ "$is_draft" = "true" ]; then
               gh release delete "$RELEASE_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true

@@ -228,4 +228,10 @@ if ! grep -Fq 'depends_on "jaewoook/nal/depwithpatch"' Formula/withdepapp.rb; th
   exit 1
 fi
 
+# 7. Verify unknown CLI option exits non-zero
+if bash "$SYNC_SCRIPT" --unknown-flag-xyz >/dev/null 2>&1; then
+  echo "Assertion failed: unknown CLI flag should exit non-zero"
+  exit 1
+fi
+
 echo "All sync_formulas git commit refactoring tests passed!"

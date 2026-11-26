@@ -65,7 +65,7 @@ Options:
 Environment Variables:
   FORMULAS, CASKS, FORCE_SYNC, DRY_RUN, AUTO_COMMIT, AUTO_PUSH, GIT_BRANCH, NO_GPG_SIGN, AUTO_PRESERVE
 EOF
-  exit 0
+  exit "${1:-0}"
 }
 
 while [[ $# -gt 0 ]]; do
@@ -131,11 +131,11 @@ while [[ $# -gt 0 ]]; do
       shift
       ;;
     -h|--help)
-      usage
+      usage 0
       ;;
     -*)
       echo "Unknown option: $1" >&2
-      usage
+      usage 1
       ;;
     *)
       if [[ "$PARSE_MODE" == "casks" ]]; then
@@ -165,9 +165,9 @@ if [[ ${#CLI_CASKS[@]} -gt 0 ]]; then
   fi
 fi
 
-# Normalize lists (replace commas with spaces)
-FORMULAS=$(echo "$FORMULAS" | tr ',' ' ')
-CASKS=$(echo "$CASKS" | tr ',' ' ')
+# Normalize lists (replace commas and whitespace separators with spaces)
+FORMULAS=$(printf '%s' "$FORMULAS" | tr ',\r\n\t' '    ')
+CASKS=$(printf '%s' "$CASKS" | tr ',\r\n\t' '    ')
 
 # If neither formulas nor casks were explicitly provided, default formulas to "llvm gcc"
 # and casks to any tracked keys in .cask-versions.json combined with existing Casks/*.rb
@@ -276,10 +276,27 @@ git_push_changes() {
     return 0
   fi
 
+  local max_attempts=3
+  local attempt=1
   echo "  [GIT] Pulling latest changes and pushing to branch $GIT_BRANCH..."
-  git pull --rebase origin "$GIT_BRANCH"
-  git push origin HEAD:"$GIT_BRANCH"
-  echo "  [GIT] Successfully pushed commits!"
+  while [ "$attempt" -le "$max_attempts" ]; do
+    if ! git pull --rebase origin "$GIT_BRANCH"; then
+      git rebase --abort 2>/dev/null || true
+      echo "  [GIT] Error: git pull --rebase origin $GIT_BRANCH failed due to conflict; aborted rebase." >&2
+      return 1
+    fi
+    if git push origin HEAD:"$GIT_BRANCH"; then
+      echo "  [GIT] Successfully pushed commits!"
+      return 0
+    fi
+    if [ "$attempt" -lt "$max_attempts" ]; then
+      echo "  [GIT] Warning: git push failed (attempt ${attempt}/${max_attempts}); retrying after rebase..." >&2
+    fi
+    attempt=$((attempt + 1))
+  done
+
+  echo "  [GIT] Error: git push origin HEAD:$GIT_BRANCH failed after ${max_attempts} attempts." >&2
+  return 1
 }
 
 # ------------------------------------------------------------------------------
@@ -482,7 +499,7 @@ for FORMULA in $FORMULAS; do
       PREV_CANDIDATES+=("${FORMULA}@${LOCAL_MAJOR_MINOR}")
     fi
 
-    for CANDIDATE in "${PREV_CANDIDATES[@]}"; do
+    for CANDIDATE in ${PREV_CANDIDATES[@]+"${PREV_CANDIDATES[@]}"}; do
       if [[ ! "$CANDIDATE" =~ ^[a-zA-Z0-9._+-]+(@[0-9.]+)?$ ]]; then
         continue
       fi
@@ -509,6 +526,7 @@ for FORMULA in $FORMULAS; do
           exit 1
         fi
 
+        chmod 644 "$SANITIZED_CANDIDATE"
         mv "$SANITIZED_CANDIDATE" "$CANDIDATE_PATH"
 
         CANDIDATE_SHA=$(calc_sha256 "$CANDIDATE_PATH")
@@ -526,6 +544,7 @@ for FORMULA in $FORMULAS; do
   fi
 
   # Apply update
+  chmod 644 "$TMP_RB"
   mv "$TMP_RB" "$LOCAL_PATH"
 
   # Qualify any existing tap runtime dependencies in the updated formula(s)
@@ -600,8 +619,8 @@ for CASK in $CASKS; do
   UPSTREAM_CASK_VER=""
   RUBY_SOURCE_PATH=""
   if [[ -n "$CASK_META_JSON" ]]; then
-    UPSTREAM_CASK_VER=$(echo "$CASK_META_JSON" | jq -r '.version // empty')
-    RUBY_SOURCE_PATH=$(echo "$CASK_META_JSON" | jq -r '.ruby_source_path // empty')
+    UPSTREAM_CASK_VER=$(echo "$CASK_META_JSON" | jq -r '.version // empty' 2>/dev/null || true)
+    RUBY_SOURCE_PATH=$(echo "$CASK_META_JSON" | jq -r '.ruby_source_path // empty' 2>/dev/null || true)
   fi
 
   FIRST_CHAR=$(printf "%s" "${CASK:0:1}" | tr '[:upper:]' '[:lower:]')
@@ -632,6 +651,11 @@ for CASK in $CASKS; do
 
   if [[ -z "$UPSTREAM_CASK_VER" ]]; then
     UPSTREAM_CASK_VER=$(grep -E '^[[:space:]]*version[[:space:]]+' "$TMP_CASK_RB" | head -n 1 | awk '{print $2}' | tr -d '"'\''' || true)
+  fi
+  if [[ -z "$UPSTREAM_CASK_VER" ]]; then
+    echo "  [ERROR] Could not resolve upstream version for cask '$CASK', skipping!" >&2
+    rm -f "$TMP_CASK_RB"
+    continue
   fi
 
   UPSTREAM_CASK_SHA=$(calc_sha256 "$TMP_CASK_RB")
@@ -673,16 +697,23 @@ for CASK in $CASKS; do
     continue
   fi
 
+  chmod 644 "$TMP_CASK_RB"
   mv "$TMP_CASK_RB" "$LOCAL_CASK_PATH"
 
   TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   TMP_CASK_STATE=$(mktemp)
-  jq --arg n "$CASK" \
+  if jq --arg n "$CASK" \
      --arg v "$UPSTREAM_CASK_VER" \
      --arg s "$UPSTREAM_CASK_SHA" \
      --arg t "$TIMESTAMP" \
      '.[$n] = ((if (.[$n] | type) == "object" then .[$n] else {} end) + {version: $v, sha256: $s, last_updated: $t})' \
-     "$CASK_STATE_FILE" > "$TMP_CASK_STATE" && mv "$TMP_CASK_STATE" "$CASK_STATE_FILE"
+     "$CASK_STATE_FILE" > "$TMP_CASK_STATE"; then
+    chmod 644 "$TMP_CASK_STATE"
+    mv "$TMP_CASK_STATE" "$CASK_STATE_FILE"
+  else
+    rm -f "$TMP_CASK_STATE"
+    exit 1
+  fi
 
   UPDATED_CASKS_LIST+=("$CASK")
 

@@ -67,4 +67,16 @@ if [ "$(grep '^casks=' "$OUT3" | cut -d= -f2-)" != '["docker"]' ] || [ "$(grep '
   exit 1
 fi
 
+# Duplicate CASK_INPUT deduplication test
+OUT4="$TMP_DIR/out4.txt"
+(
+  cd "$TMP_DIR"
+  CASK_INPUT="ghostty, docker, ghostty" GITHUB_OUTPUT="$OUT4" bash scripts/detect_formulas.sh
+)
+if [ "$(grep '^casks=' "$OUT4" | cut -d= -f2-)" != '["docker","ghostty"]' ] || [ "$(grep '^cask_count=' "$OUT4" | cut -d= -f2-)" != "2" ]; then
+  echo "Assertion failed: duplicate CASK_INPUT should be deduplicated"
+  cat "$OUT4"
+  exit 1
+fi
+
 echo "All detect_casks tests passed!"

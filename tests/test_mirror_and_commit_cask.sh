@@ -192,6 +192,26 @@ if ! grep -q 'url "https://github.com/Jaewoook/homebrew-nal/releases/download/ca
   exit 1
 fi
 
+# 3c-2. Multi-line arch helper and commented depends_on arch: :arm64
+cat <<'EOF' > "$WORK_DIR/Casks/multiline_arch.rb"
+cask "multiline_arch" do
+  # depends_on arch: :arm64
+  arch arm:   "arm64",
+       intel: "amd64"
+
+  version "3.0.0"
+  sha256 "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"
+  url "https://example.com/multiline-#{version}-#{arch}.dmg"
+  name "MultilineArch"
+end
+EOF
+PATH="$WORK_DIR/mock_bin:$PATH" SKIP_ARCH_BINARY_MOUNT=true GITHUB_OUTPUT="$OUT_FILE" bash "$MIRROR_CASK_SCRIPT" multiline_arch
+if ! grep -q 'url "https://github.com/Jaewoook/homebrew-nal/releases/download/cask-multiline_arch.3.0.0/multiline-3.0.0-amd64.dmg"' "$WORK_DIR/Casks/multiline_arch.rb"; then
+  echo "Assertion failed: multiline_arch.rb did not resolve multi-line arch intel value"
+  cat "$WORK_DIR/Casks/multiline_arch.rb"
+  exit 1
+fi
+
 # 3d. Real Mach-O verification (SKIP_ARCH_BINARY_MOUNT=false)
 if command -v clang >/dev/null 2>&1 && command -v lipo >/dev/null 2>&1; then
   echo 'int main(void){return 0;}' > "$TMP_DIR/hello.c"

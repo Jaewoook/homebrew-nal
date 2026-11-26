@@ -144,6 +144,7 @@ plain_dep_re = re.compile(r'^(\s*depends_on\s+")([^"/]+)(".*)$')
 build_or_test_re = re.compile(r'=>.*:(build|test)\b')
 on_linux_start_re = re.compile(r'^(\s*)on_(?:linux|arm)\s+do\b')
 
+had_error = False
 for fname in sorted(os.listdir(formula_dir)):
     if not fname.endswith('.rb'):
         continue
@@ -209,6 +210,10 @@ for fname in sorted(os.listdir(formula_dir)):
                 f.write(new_content)
     except Exception as e:
         sys.stderr.write(f"Error processing {filepath}: {e}\n")
+        had_error = True
+
+if had_error:
+    sys.exit(1)
 EOF
 
 echo "Dependency qualification complete."

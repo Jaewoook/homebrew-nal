@@ -90,7 +90,7 @@ HOST_BOTTLE_TAG=$("$BREW_BIN" ruby -e 'puts Utils::Bottles.tag.to_s rescue ""' 2
 if [[ -z "$HOST_BOTTLE_TAG" ]]; then
   MACOS_VER=$(sw_vers -productVersion 2>/dev/null | cut -d. -f1 || echo "")
   case "$MACOS_VER" in
-    16) HOST_BOTTLE_TAG="tahoe" ;;
+    26|16) HOST_BOTTLE_TAG="tahoe" ;;
     15) HOST_BOTTLE_TAG="sequoia" ;;
     14) HOST_BOTTLE_TAG="sonoma" ;;
     13) HOST_BOTTLE_TAG="ventura" ;;
@@ -179,7 +179,9 @@ PY
       fi
     fi
 
-    if [[ "$DOWNLOAD_OK" == "true" ]]; then
+    if [[ "$DOWNLOAD_OK" != "true" ]]; then
+      rm -f -- "$BOTTLE_FILENAME"
+    else
       ACTUAL_SHA=$(calc_sha256 "$BOTTLE_FILENAME")
       if [[ "$ACTUAL_SHA" == "$BOTTLE_SHA" ]]; then
         python3 - "$FORMULA_FILE" "$ROOT_URL" "$BOTTLE_TAG" "$BOTTLE_SHA" "$BOTTLE_REBUILD" "$BOTTLE_CELLAR" <<'PY'
@@ -416,8 +418,9 @@ CELLAR_DIR=""
 BOTTLE_PACKAGED="false"
 cleanup_fast_b() {
   [ -n "${WORK_TMP:-}" ] && rm -rf "$WORK_TMP"
-  if [ "${BOTTLE_PACKAGED:-false}" != "true" ] && [ -n "${CELLAR_DIR:-}" ]; then
-    rm -rf "$CELLAR_DIR"
+  if [ "${BOTTLE_PACKAGED:-false}" != "true" ]; then
+    [ -n "${CELLAR_DIR:-}" ] && rm -rf "$CELLAR_DIR"
+    rm -f -- "${FORMULA_NAME}"--*.bottle.tar.gz "${FORMULA_NAME}"--*.bottle.json "${FORMULA_NAME}"-*.bottle.tar.gz
   fi
 }
 trap cleanup_fast_b EXIT
@@ -539,5 +542,4 @@ if "$BREW_BIN" ruby -e '
   fi
 fi
 
-exit 1
 exit 1

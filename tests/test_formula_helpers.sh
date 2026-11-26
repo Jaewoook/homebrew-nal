@@ -90,6 +90,9 @@ class Sample < Formula
   on_arm do
     depends_on "arm_dep"
   end
+  head do
+    depends_on "head_only_dep"
+  end
 end
 EOF
 
@@ -168,5 +171,27 @@ git clone -q "$BARE_REPO" "$WORK_REPO"
   fi
 )
 echo "Test 5 passed!"
+
+echo "=== Test 6: extract_formula_meta handles multi-line git url with tag: and update_formula_state normalizes non-numeric rev ==="
+cat <<'EOF' > "${TMP_DIR}/multiline_git.rb"
+class MultilineGit < Formula
+  desc "Multi-line git URL formula"
+  url "https://github.com/example/multiline_git.git",
+      tag:      "v3.14.1",
+      revision: "0123456789abcdef0123456789abcdef01234567"
+end
+EOF
+ML_META=$(extract_formula_meta "${TMP_DIR}/multiline_git.rb")
+if [ "$ML_META" != "3.14.1|0|false" ]; then
+  echo "Assertion failed: expected 3.14.1|0|false for multi-line git url, got: [$ML_META]" >&2
+  exit 1
+fi
+
+update_formula_state "$STATE_FILE" "nonnum" "1.0.0" "not_a_number" "abcd"
+if [ "$(jq -r '.nonnum.revision' "$STATE_FILE")" != "0" ]; then
+  echo "Assertion failed: non-numeric revision should normalize to 0" >&2
+  exit 1
+fi
+echo "Test 6 passed!"
 
 echo "All formula_helpers tests passed!"

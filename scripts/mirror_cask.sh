@@ -60,27 +60,30 @@ cask_name = sys.argv[2]
 with open(rb_path, "r", encoding="utf-8") as f:
     content = f.read()
 
+# Remove on_arm block so we don't accidentally match arm64 version/url/sha256/depends_on
+content_no_arm = re.sub(r'^([ \t]*)on_arm\s+do\b.*?^\1end\b', '', content, flags=re.MULTILINE | re.DOTALL)
+content_no_arm_code = re.sub(r'#[^\n]*', '', content_no_arm)
+
 # Reject arm64-only casks
-if re.search(r'depends_on\s+arch:\s*:arm64\b', content) and not re.search(r'\bon_intel\s+do\b', content):
+if re.search(r'^\s*depends_on\s+(?:arch:\s*:arm64|:arch\s*=>\s*:arm64)\b', content_no_arm_code, re.MULTILINE) and not re.search(r'^\s*on_intel\s+do\b', content_no_arm_code, re.MULTILINE):
     sys.stderr.write("Cask requires :arm64 architecture and has no Intel build.\n")
     sys.exit(2)
 
-# Resolve arch helper variable if present: arch arm: "...", intel: "..."
+# Resolve arch helper variable if present (single-line or multi-line): arch arm: "...", intel: "..."
 arch_val = "x86_64"
-arch_match = re.search(r'\barch\s+([^\n]+)', content)
-if arch_match:
-    intel_m = re.search(r'intel:\s*"([^"]*)"', arch_match.group(1))
-    if intel_m:
-        arch_val = intel_m.group(1)
+arch_intel_m = re.search(
+    r'^\s*arch\s+(?:arm:\s*["\x27][^"\x27]*["\x27]\s*,\s*)?intel:\s*["\x27]([^"\x27]*)["\x27]',
+    content_no_arm_code,
+    re.MULTILINE | re.DOTALL,
+)
+if arch_intel_m:
+    arch_val = arch_intel_m.group(1)
 
 # Extract on_intel block if present (indentation-anchored so nested if/end does not truncate)
 intel_block = ""
 intel_block_m = re.search(r'^([ \t]*)on_intel\s+do\b(.*?)^\1end\b', content, re.MULTILINE | re.DOTALL)
 if intel_block_m:
     intel_block = intel_block_m.group(2)
-
-# Remove on_arm block so we don't accidentally match arm64 version/url/sha256
-content_no_arm = re.sub(r'^([ \t]*)on_arm\s+do\b.*?^\1end\b', '', content, flags=re.MULTILINE | re.DOTALL)
 
 # Extract version (prefer on_intel version if overridden)
 ver_m = re.search(r'^\s*version\s+"([^"]+)"', intel_block, re.MULTILINE) or re.search(r'^\s*version\s+"([^"]+)"', content_no_arm, re.MULTILINE)
@@ -170,6 +173,7 @@ echo "=========================================="
 
 rm -f -- "$ASSET_FILENAME"
 if ! curl -sSfL -o "$ASSET_FILENAME" "$RESOLVED_URL"; then
+  rm -f -- "$ASSET_FILENAME"
   echo "::error::Failed to download cask binary from $RESOLVED_URL" >&2
   exit 1
 fi
@@ -321,12 +325,8 @@ rewrote_intel_sha = False
 
 # First rewrite top-level intel: sha256 if defined (supports "..." and :no_check)
 sha_top_intel_pattern = r'(sha256\s+(?:arm:\s*(?:"[^"]+"|:no_check)\s*,\s*)?intel:\s*)(?:"[^"]+"|:no_check)'
-sha_top_intel_reverse = r'(sha256\s+intel:\s*)(?:"[^"]+"|:no_check)'
 if re.search(sha_top_intel_pattern, content, re.DOTALL):
     content = re.sub(sha_top_intel_pattern, lambda m: f'{m.group(1)}"{sha}"', content, count=1, flags=re.DOTALL)
-    rewrote_intel_sha = True
-elif re.search(sha_top_intel_reverse, content, re.DOTALL):
-    content = re.sub(sha_top_intel_reverse, lambda m: f'{m.group(1)}"{sha}"', content, count=1, flags=re.DOTALL)
     rewrote_intel_sha = True
 
 if has_on_intel:

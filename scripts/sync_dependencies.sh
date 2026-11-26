@@ -52,6 +52,10 @@ while [[ $# -gt 0 ]]; do
       ;;
     --max-depth)
       [ $# -ge 2 ] || { echo "Error: $1 requires a value" >&2; exit 1; }
+      if [[ ! "$2" =~ ^[0-9]+$ ]]; then
+        echo "Error: --max-depth must be a non-negative integer (got '$2')" >&2
+        exit 1
+      fi
       MAX_DEPTH="$2"
       shift 2
       ;;

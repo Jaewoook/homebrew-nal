@@ -44,7 +44,7 @@ case "$1" in
       echo "1.0.0"
       exit 0
     fi
-    if [[ "$code" == *"installed_kegs.any?"* ]]; then
+    if [[ "$code" == *"installed_kegs.find"* || "$code" == *"installed_kegs.any?"* ]]; then
       if [ "${MOCK_NEEDS_INSTALL:-1}" = "0" ]; then
         exit 0
       fi

@@ -23,7 +23,7 @@ if [ -n "$FORMULA_INPUT" ] || [ -n "$CASK_INPUT" ]; then
         TARGETS+=("$(basename "$f" .rb)")
       done
     else
-      CLEANED=$(printf '%s' "$FORMULA_INPUT" | tr ',\n\t' '   ')
+      CLEANED=$(printf '%s' "$FORMULA_INPUT" | tr ',\r\n\t' '    ')
       RAW_FORMULAS=()
       IFS=' ' read -ra RAW_FORMULAS <<< "$CLEANED"
       for name in ${RAW_FORMULAS[@]+"${RAW_FORMULAS[@]}"}; do
@@ -44,7 +44,7 @@ if [ -n "$FORMULA_INPUT" ] || [ -n "$CASK_INPUT" ]; then
         CASK_TARGETS+=("$(basename "$c" .rb)")
       done
     else
-      CLEANED_CASKS=$(printf '%s' "$CASK_INPUT" | tr ',\n\t' '   ')
+      CLEANED_CASKS=$(printf '%s' "$CASK_INPUT" | tr ',\r\n\t' '    ')
       RAW_CASKS=()
       IFS=' ' read -ra RAW_CASKS <<< "$CLEANED_CASKS"
       for name in ${RAW_CASKS[@]+"${RAW_CASKS[@]}"}; do
@@ -155,7 +155,7 @@ if [ ${#CASK_TARGETS[@]} -eq 0 ]; then
   CASK_JSON_ARRAY="[]"
   CASK_COUNT=0
 else
-  CASK_JSON_ARRAY=$(printf '%s\n' "${CASK_TARGETS[@]}" | jq -R . | jq -sc .)
+  CASK_JSON_ARRAY=$(printf '%s\n' "${CASK_TARGETS[@]}" | jq -R . | jq -sc 'unique')
   CASK_COUNT=$(echo "$CASK_JSON_ARRAY" | jq '. | length')
 fi
 

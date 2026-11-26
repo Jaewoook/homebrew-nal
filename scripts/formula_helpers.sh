@@ -14,7 +14,7 @@ calc_sha256() {
     openssl dgst -sha256 "$file" | awk '{print $NF}'
   else
     echo "Error: No sha256 utility (sha256sum, shasum, openssl) found!" >&2
-    exit 1
+    return 1
   fi
 }
 
@@ -154,6 +154,7 @@ version = ""
 revision = 0
 url = ""
 url_tag = ""
+in_url_stmt = False
 requires_arm64 = False
 has_on_intel = False
 
@@ -204,12 +205,25 @@ for raw_line in lines:
         revision = int(m_rev.group(1))
         continue
 
+    if in_url_stmt:
+        if not url_tag:
+            m_tag = re.search(r'\btag:\s*["\']([^"\']+)["\']', raw_line)
+            if m_tag:
+                url_tag = m_tag.group(1)
+        code_part = re.sub(r'#.*$', '', raw_line).rstrip()
+        if not code_part.endswith((",", "\\")):
+            in_url_stmt = False
+        continue
+
     m_url = re.match(r'^[ \t]*url\s+["\']([^"\']+)["\']', raw_line)
     if m_url and not url:
         url = m_url.group(1)
         m_tag = re.search(r'\btag:\s*["\']([^"\']+)["\']', raw_line)
         if m_tag:
             url_tag = m_tag.group(1)
+        code_part = re.sub(r'#.*$', '', raw_line).rstrip()
+        if code_part.endswith((",", "\\")):
+            in_url_stmt = True
         continue
 
 if not version and url:
@@ -264,7 +278,7 @@ for line in lines:
         if indent == skip_indent and re.match(r'^[ \t]*end\b', line):
             skip_indent = None
         continue
-    if re.match(r'^[ \t]*on_(?:linux|arm)\s+do\b', line) and not re.search(r'\bend\s*$', stripped):
+    if re.match(r'^[ \t]*(?:on_(?:linux|arm)|head|test)\s+do\b', line) and not re.search(r'\bend\s*$', stripped):
         skip_indent = indent
         continue
     code = re.sub(r'\s+#.*$', '', line)
@@ -298,6 +312,7 @@ PY
     local tmp_patch
     tmp_patch=$(mktemp)
     if curl -sSfL "$patch_url" -o "$tmp_patch"; then
+      chmod 644 "$tmp_patch"
       mv "$tmp_patch" "$patch_dest"
       echo "  [PATCH] Saved $patch_dest"
     else
@@ -393,26 +408,42 @@ update_formula_state() {
   local extra_flag="${6:-}"
   local timestamp tmp_state
 
+  if [[ ! "$rev" =~ ^[0-9]+$ ]]; then
+    rev=0
+  fi
+
   timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
   tmp_state=$(mktemp)
 
   if [[ -n "$extra_flag" ]]; then
-    jq --arg n "$name" \
+    if jq --arg n "$name" \
        --arg v "$ver" \
        --argjson r "$rev" \
        --arg s "$sha" \
        --arg t "$timestamp" \
        --arg f "$extra_flag" \
        '.[$n] = ((.[$n] // {}) + {version: $v, revision: $r, sha256: $s, last_updated: $t} + {($f): true})' \
-       "$state_file" > "$tmp_state" && mv "$tmp_state" "$state_file"
+       "$state_file" > "$tmp_state"; then
+      chmod 644 "$tmp_state"
+      mv "$tmp_state" "$state_file"
+    else
+      rm -f "$tmp_state"
+      return 1
+    fi
   else
-    jq --arg n "$name" \
+    if jq --arg n "$name" \
        --arg v "$ver" \
        --argjson r "$rev" \
        --arg s "$sha" \
        --arg t "$timestamp" \
        '.[$n] = ((.[$n] // {}) + {version: $v, revision: $r, sha256: $s, last_updated: $t})' \
-       "$state_file" > "$tmp_state" && mv "$tmp_state" "$state_file"
+       "$state_file" > "$tmp_state"; then
+      chmod 644 "$tmp_state"
+      mv "$tmp_state" "$state_file"
+    else
+      rm -f "$tmp_state"
+      return 1
+    fi
   fi
 }
 
@@ -432,6 +463,7 @@ extract_formula_deps() {
         shift
         ;;
       --tap)
+        [ $# -ge 2 ] || { echo "Error: --tap requires a value" >&2; return 1; }
         tap_name="$2"
         shift 2
         ;;
@@ -470,7 +502,7 @@ for line in lines:
         if indent == skip_indent and re.match(r'^[ \t]*end\b', line):
             skip_indent = None
         continue
-    if re.match(r'^[ \t]*on_(?:linux|arm)\s+do\b', line) and not re.search(r'\bend\s*$', stripped):
+    if re.match(r'^[ \t]*(?:on_(?:linux|arm)|head|test)\s+do\b', line) and not re.search(r'\bend\s*$', stripped):
         skip_indent = indent
         continue
 

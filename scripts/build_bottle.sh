@@ -40,7 +40,7 @@ cleanup_on_exit() {
   CLEANUP_DONE="true"
 
   local dep
-  for dep in "${TEMP_LINKED_DEPS[@]+"${TEMP_LINKED_DEPS[@]}"}"; do
+  for dep in ${TEMP_LINKED_DEPS[@]+"${TEMP_LINKED_DEPS[@]}"}; do
     if ! "$BREW_BIN" unlink --formula "$dep" >/dev/null; then
       echo "::warning::Failed to unlink temporary dependency: $dep" >&2
     fi
@@ -139,6 +139,7 @@ if [ "${FORCE_SOURCE_BUILD:-false}" != "true" ] && [ -f "${SCRIPT_DIR}/try_mirro
     exit 0
   fi
   echo "Fast-path binary mirror not applicable for $FORMULA_NAME; falling back to source build..."
+  rm -f -- *.bottle.tar.gz *.bottle.json *.tar.gz
 fi
 
 # Check if target version is already built in the Cellar
@@ -147,8 +148,9 @@ if "$BREW_BIN" ruby -e '
   formula_name = ARGV[0]
   target_version = ARGV[1]
   f = Formula["jaewoook/nal/#{formula_name}"]
-  tab = Tab.for_formula(f) rescue nil
-  if f.installed_kegs.any? { |k| k.version.to_s == target_version }
+  keg = f.installed_kegs.find { |k| k.version.to_s == target_version }
+  if keg
+    tab = (Tab.for_keg(keg) rescue nil) || (Tab.for_formula(f) rescue nil)
     if tab && tab.source&.[]("tap") != "jaewoook/nal"
       tab.tap = Tap.fetch("jaewoook/nal") rescue nil
       tab.source["tap"] = "jaewoook/nal" if tab.source
