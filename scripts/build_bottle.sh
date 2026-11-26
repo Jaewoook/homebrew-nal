@@ -23,8 +23,10 @@ BREW_BIN="${INTEL_BREW_BIN:-/usr/local/bin/brew}"
 FORMULA_NAME="${1:?Formula name argument required}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=scripts/lib/bottle_helpers.sh
+source "${SCRIPT_DIR}/lib/bottle_helpers.sh"
 
 if ! is_valid_formula_name "$FORMULA_NAME"; then
   echo "::error::Invalid formula name: $FORMULA_NAME" >&2

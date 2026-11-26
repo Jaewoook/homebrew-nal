@@ -7,9 +7,7 @@ DETECT_SCRIPT="${SCRIPT_DIR}/scripts/detect_formulas.sh"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-mkdir -p "$TMP_DIR/Formula" "$TMP_DIR/Casks" "$TMP_DIR/scripts"
-cp "$DETECT_SCRIPT" "$TMP_DIR/scripts/detect_formulas.sh"
-cp "${SCRIPT_DIR}/scripts/formula_helpers.sh" "$TMP_DIR/scripts/formula_helpers.sh"
+mkdir -p "$TMP_DIR/Formula" "$TMP_DIR/Casks"
 
 cat <<'EOF' > "$TMP_DIR/Formula/docker.rb"
 class Docker < Formula
@@ -33,7 +31,7 @@ EOF
 OUT1="$TMP_DIR/out1.txt"
 (
   cd "$TMP_DIR"
-  CASK_INPUT="ghostty" GITHUB_OUTPUT="$OUT1" bash scripts/detect_formulas.sh
+  CASK_INPUT="ghostty" GITHUB_OUTPUT="$OUT1" bash "$DETECT_SCRIPT"
 )
 
 CASKS_JSON=$(grep '^casks=' "$OUT1" | cut -d= -f2-)
@@ -50,7 +48,7 @@ fi
 OUT2="$TMP_DIR/out2.txt"
 (
   cd "$TMP_DIR"
-  FORMULA_INPUT="docker" GITHUB_OUTPUT="$OUT2" bash scripts/detect_formulas.sh
+  FORMULA_INPUT="docker" GITHUB_OUTPUT="$OUT2" bash "$DETECT_SCRIPT"
 )
 if [ "$(grep '^formulas=' "$OUT2" | cut -d= -f2-)" != '["docker"]' ] || [ "$(grep '^casks=' "$OUT2" | cut -d= -f2-)" != '[]' ]; then
   echo "Assertion failed: FORMULA_INPUT=docker should only select Formula/docker.rb"
@@ -60,7 +58,7 @@ fi
 OUT3="$TMP_DIR/out3.txt"
 (
   cd "$TMP_DIR"
-  CASK_INPUT="docker" GITHUB_OUTPUT="$OUT3" bash scripts/detect_formulas.sh
+  CASK_INPUT="docker" GITHUB_OUTPUT="$OUT3" bash "$DETECT_SCRIPT"
 )
 if [ "$(grep '^casks=' "$OUT3" | cut -d= -f2-)" != '["docker"]' ] || [ "$(grep '^formulas=' "$OUT3" | cut -d= -f2-)" != '[]' ]; then
   echo "Assertion failed: CASK_INPUT=docker should only select Casks/docker.rb"
@@ -71,7 +69,7 @@ fi
 OUT4="$TMP_DIR/out4.txt"
 (
   cd "$TMP_DIR"
-  CASK_INPUT="ghostty, docker, ghostty" GITHUB_OUTPUT="$OUT4" bash scripts/detect_formulas.sh
+  CASK_INPUT="ghostty, docker, ghostty" GITHUB_OUTPUT="$OUT4" bash "$DETECT_SCRIPT"
 )
 if [ "$(grep '^casks=' "$OUT4" | cut -d= -f2-)" != '["docker","ghostty"]' ] || [ "$(grep '^cask_count=' "$OUT4" | cut -d= -f2-)" != "2" ]; then
   echo "Assertion failed: duplicate CASK_INPUT should be deduplicated"

@@ -117,16 +117,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          state=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q 'if .isDraft then "draft" else "published" end' 2>/dev/null || echo "missing")
-          if [ "$state" = "published" ]; then
-            echo "draft=false" >> "$GITHUB_OUTPUT"
-            echo "created_draft=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "draft=true" >> "$GITHUB_OUTPUT"
-            echo "created_draft=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: bash scripts/release_lifecycle.sh check "$RELEASE_TAG" "${{ github.repository }}"
 
       - name: Upload Bottle file to GitHub Releases
         id: upload
@@ -146,24 +137,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CREATED_DRAFT: ${{ steps.release_check.outputs.created_draft }}
-        run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          source scripts/formula_helpers.sh
-          git_bot_push_main
-          emit_github_output "pushed" "true"
-          final_sha=$(git rev-parse HEAD)
-          if [ "$CREATED_DRAFT" = "true" ]; then
-            for attempt in 1 2 3; do
-              if gh release edit "$RELEASE_TAG" --repo "${{ github.repository }}" --draft=false --target "$final_sha"; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "::error::Failed to publish draft release $RELEASE_TAG after pushing commit $final_sha." >&2
-                exit 1
-              fi
-              sleep 2
-            done
-          fi
+        run: bash scripts/release_lifecycle.sh publish "$RELEASE_TAG" "${{ github.repository }}" "$CREATED_DRAFT"
 
       - name: Clean up build artifacts and restore host state
         if: always()
@@ -178,13 +152,7 @@ jobs:
           HOMEBREW_NO_ASK: '1'
           NONINTERACTIVE: '1'
         run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ] && [ "${PUBLISH_PUSHED:-false}" != "true" ]; then
-            is_draft=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q '.isDraft' 2>/dev/null || echo "false")
-            if [ "$is_draft" = "true" ]; then
-              gh release delete "$RELEASE_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
-            fi
-          fi
+          bash scripts/release_lifecycle.sh cleanup-draft "${RELEASE_TAG:-}" "${{ github.repository }}" "${CREATED_DRAFT:-false}" "${PUBLISH_OUTCOME:-}" "${PUBLISH_PUSHED:-false}"
           bash scripts/restore_host_state.sh restore formula "$FORMULA_NAME"
           rm -f -- *.tar.gz *.json
           if [ "${PUBLISH_OUTCOME:-}" != "success" ] && git rev-parse --verify origin/main >/dev/null 2>&1; then
@@ -249,16 +217,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          state=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q 'if .isDraft then "draft" else "published" end' 2>/dev/null || echo "missing")
-          if [ "$state" = "published" ]; then
-            echo "draft=false" >> "$GITHUB_OUTPUT"
-            echo "created_draft=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "draft=true" >> "$GITHUB_OUTPUT"
-            echo "created_draft=true" >> "$GITHUB_OUTPUT"
-          fi
+        run: bash scripts/release_lifecycle.sh check "$RELEASE_TAG" "${{ github.repository }}"
 
       - name: Upload Cask binary to GitHub Releases
         id: upload
@@ -278,24 +237,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           CREATED_DRAFT: ${{ steps.release_check.outputs.created_draft }}
-        run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          source scripts/formula_helpers.sh
-          git_bot_push_main
-          emit_github_output "pushed" "true"
-          final_sha=$(git rev-parse HEAD)
-          if [ "$CREATED_DRAFT" = "true" ]; then
-            for attempt in 1 2 3; do
-              if gh release edit "$RELEASE_TAG" --repo "${{ github.repository }}" --draft=false --target "$final_sha"; then
-                break
-              fi
-              if [ "$attempt" -eq 3 ]; then
-                echo "::error::Failed to publish draft release $RELEASE_TAG after pushing commit $final_sha." >&2
-                exit 1
-              fi
-              sleep 2
-            done
-          fi
+        run: bash scripts/release_lifecycle.sh publish "$RELEASE_TAG" "${{ github.repository }}" "$CREATED_DRAFT"
 
       - name: Clean up Cask artifacts and restore host state
         if: always()
@@ -311,13 +253,7 @@ jobs:
           HOMEBREW_NO_ASK: '1'
           NONINTERACTIVE: '1'
         run: |
-          export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
-          if [ -n "${RELEASE_TAG:-}" ] && [ "${CREATED_DRAFT:-false}" = "true" ] && [ "${PUBLISH_OUTCOME:-}" != "success" ] && [ "${PUBLISH_PUSHED:-false}" != "true" ]; then
-            is_draft=$(gh release view "$RELEASE_TAG" --repo "${{ github.repository }}" --json isDraft -q '.isDraft' 2>/dev/null || echo "false")
-            if [ "$is_draft" = "true" ]; then
-              gh release delete "$RELEASE_TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
-            fi
-          fi
+          bash scripts/release_lifecycle.sh cleanup-draft "${RELEASE_TAG:-}" "${{ github.repository }}" "${CREATED_DRAFT:-false}" "${PUBLISH_OUTCOME:-}" "${PUBLISH_PUSHED:-false}"
           bash scripts/restore_host_state.sh restore cask "$CASK_NAME"
           if [ -n "${CASK_FILE:-}" ]; then
             rm -f -- "$CASK_FILE"

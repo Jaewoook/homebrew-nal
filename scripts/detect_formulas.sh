@@ -2,8 +2,8 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
 # Inputs from environment or defaults
 FORMULA_INPUT="${FORMULA_INPUT:-}"
@@ -96,8 +96,9 @@ if [ ${#TARGETS[@]} -eq 0 ]; then
   FORMULA_COUNT=0
 else
   # Sort targets topologically so dependencies are built before dependents
-  JSON_ARRAY=$(python3 - <<'EOF' "${TARGETS[@]}"
+  JSON_ARRAY=$(PYTHONPATH="${SCRIPT_DIR}/lib${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - <<'EOF' "${TARGETS[@]}"
 import sys, os, json, re
+from ruby_dsl import iter_active_lines
 
 targets = sys.argv[1:]
 target_set = set(targets)
@@ -109,20 +110,7 @@ for t in targets:
         continue
     try:
         with open(rb_path, "r", encoding="utf-8") as f:
-            skip_indent = None
-            for line in f:
-                stripped = line.strip()
-                if not stripped or stripped.startswith("#"):
-                    continue
-                indent_m = re.match(r'^([ \t]*)', line)
-                indent = indent_m.group(1) if indent_m else ""
-                if skip_indent is not None:
-                    if indent == skip_indent and re.match(r'^[ \t]*end\b', line):
-                        skip_indent = None
-                    continue
-                if re.match(r'^[ \t]*on_(?:linux|arm)\s+do\b', line) and not re.search(r'\bend\s*$', stripped):
-                    skip_indent = indent
-                    continue
+            for line in iter_active_lines(f, skip_blocks=("on_linux", "on_arm")):
                 code_only = re.sub(r'#.*$', '', line)
                 for m in re.findall(r'depends_on\s+"(?:[^"]+/)?([^"]+)"', code_only):
                     if m in target_set and m != t:

@@ -8,11 +8,6 @@ TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
 mkdir -p "$TMP_DIR/Formula"
-mkdir -p "$TMP_DIR/scripts"
-
-# Copy detect_formulas.sh and formula_helpers.sh to TMP_DIR
-cp "$DETECT_SCRIPT" "$TMP_DIR/scripts/detect_formulas.sh"
-cp "${SCRIPT_DIR}/scripts/formula_helpers.sh" "$TMP_DIR/scripts/formula_helpers.sh"
 
 # Create a dependency formula
 cat <<'EOF' > "$TMP_DIR/Formula/dep_c.rb"
@@ -43,7 +38,7 @@ OUTPUT_FILE="$TMP_DIR/output.txt"
 # Run detect_formulas with out-of-order inputs: app_a, dep_c, dep_b
 (
   cd "$TMP_DIR"
-  FORMULA_INPUT="app_a dep_c dep_b" GITHUB_OUTPUT="$OUTPUT_FILE" bash scripts/detect_formulas.sh
+  FORMULA_INPUT="app_a dep_c dep_b" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$DETECT_SCRIPT"
 )
 
 # Extract formulas array from GITHUB_OUTPUT
@@ -73,7 +68,7 @@ EOF
 
 (
   cd "$TMP_DIR"
-  FORMULA_INPUT="app_a app_a@2" GITHUB_OUTPUT="$OUTPUT_FILE" bash scripts/detect_formulas.sh
+  FORMULA_INPUT="app_a app_a@2" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$DETECT_SCRIPT"
 )
 
 EXPANDED_JSON=$(grep '^formulas=' "$OUTPUT_FILE" | cut -d= -f2-)
@@ -104,7 +99,7 @@ git -C "$TMP_DIR" -c user.name="Test" -c user.email="test@test.com" commit -m "U
 OUT_PLUS="$TMP_DIR/out_plus.txt"
 (
   cd "$TMP_DIR"
-  EVENT_NAME="push" GITHUB_OUTPUT="$OUT_PLUS" bash scripts/detect_formulas.sh
+  EVENT_NAME="push" GITHUB_OUTPUT="$OUT_PLUS" bash "$DETECT_SCRIPT"
 )
 PLUS_JSON=$(grep '^formulas=' "$OUT_PLUS" | cut -d= -f2-)
 if [ "$PLUS_JSON" != '["gtk+3"]' ]; then

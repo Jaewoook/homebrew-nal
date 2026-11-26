@@ -12,8 +12,8 @@ GITHUB_ENV="${GITHUB_ENV:-}"
 REPO="${REPO:-Jaewoook/homebrew-nal}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
 if ! is_valid_cask_name "$CASK_NAME"; then
   echo "::error::Invalid cask name: $CASK_NAME" >&2
@@ -253,38 +253,13 @@ if [[ "${SKIP_ARCH_BINARY_MOUNT:-false}" != "true" ]] && command -v lipo >/dev/n
 fi
 
 # Rewrite Casks/<name>.rb to point url and sha256 to the mirrored GitHub Release asset
-python3 - "$CASK_FILE" "$VERSION" "$ACTUAL_SHA" "$MIRRORED_URL" <<'PY'
+PYTHONPATH="${SCRIPT_DIR}/lib${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$CASK_FILE" "$VERSION" "$ACTUAL_SHA" "$MIRRORED_URL" <<'PY'
 import re, sys
+from ruby_dsl import strip_quotes_and_comments
 
 rb_path, version, sha, mirrored_url = sys.argv[1:5]
 with open(rb_path, "r", encoding="utf-8") as f:
     content = f.read()
-
-def strip_quotes_and_comments(line_text):
-    out = []
-    i = 0
-    n = len(line_text)
-    in_quote = None
-    while i < n:
-        ch = line_text[i]
-        if in_quote:
-            if ch == "\\" and i + 1 < n:
-                i += 2
-                continue
-            if ch == in_quote:
-                in_quote = None
-            i += 1
-            continue
-        if ch == "#":
-            break
-        if ch in ('"', "'"):
-            in_quote = ch
-            out.append(" ")
-            i += 1
-            continue
-        out.append(ch)
-        i += 1
-    return "".join(out)
 
 def replace_cask_url(text, target_url):
     """Replace the first url statement (including inline/multi-line kwargs and balanced brackets)."""

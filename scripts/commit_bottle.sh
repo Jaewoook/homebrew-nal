@@ -2,8 +2,10 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=scripts/lib/git_helpers.sh
+source "${SCRIPT_DIR}/lib/git_helpers.sh"
 
 FORMULA_NAME="${1:?Formula name argument required}"
 

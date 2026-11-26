@@ -8,8 +8,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=scripts/lib/bottle_helpers.sh
+source "${SCRIPT_DIR}/lib/bottle_helpers.sh"
+# shellcheck source=scripts/lib/upstream_helpers.sh
+source "${SCRIPT_DIR}/lib/upstream_helpers.sh"
 
 # Ensure execution under Rosetta 2 (x86_64) on Apple Silicon hosts
 if [ "$(uname -m)" = "arm64" ]; then
@@ -184,8 +188,9 @@ PY
     else
       ACTUAL_SHA=$(calc_sha256 "$BOTTLE_FILENAME")
       if [[ "$ACTUAL_SHA" == "$BOTTLE_SHA" ]]; then
-        python3 - "$FORMULA_FILE" "$ROOT_URL" "$BOTTLE_TAG" "$BOTTLE_SHA" "$BOTTLE_REBUILD" "$BOTTLE_CELLAR" <<'PY'
+        PYTHONPATH="${SCRIPT_DIR}/lib${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$FORMULA_FILE" "$ROOT_URL" "$BOTTLE_TAG" "$BOTTLE_SHA" "$BOTTLE_REBUILD" "$BOTTLE_CELLAR" <<'PY'
 import re, sys
+from ruby_dsl import strip_quotes_and_comments
 
 rb_path, root_url, tag, sha, rebuild_str, cellar = sys.argv[1:7]
 rebuild = int(rebuild_str)
@@ -215,32 +220,6 @@ if m_existing:
         flags=re.MULTILINE | re.DOTALL,
     )
 else:
-    def strip_quotes_and_comments(s):
-        out = []
-        i = 0
-        n = len(s)
-        in_quote = None
-        while i < n:
-            ch = s[i]
-            if in_quote:
-                if ch == "\\" and i + 1 < n:
-                    i += 2
-                    continue
-                if ch == in_quote:
-                    in_quote = None
-                i += 1
-                continue
-            if ch == "#":
-                break
-            if ch in ('"', "'"):
-                in_quote = ch
-                out.append(" ")
-                i += 1
-                continue
-            out.append(ch)
-            i += 1
-        return "".join(out)
-
     lines_raw = content.splitlines(keepends=True)
     in_class = False
     class_indent = ""

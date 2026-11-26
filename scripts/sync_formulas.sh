@@ -5,8 +5,12 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
+# shellcheck source=scripts/lib/git_helpers.sh
+source "${SCRIPT_DIR}/lib/git_helpers.sh"
+# shellcheck source=scripts/lib/upstream_helpers.sh
+source "${SCRIPT_DIR}/lib/upstream_helpers.sh"
 
 UPSTREAM_RAW_BASE=${UPSTREAM_RAW_BASE:-"https://raw.githubusercontent.com/Homebrew/homebrew-core/master"}
 UPSTREAM_API_BASE=${UPSTREAM_API_BASE:-"https://formulae.brew.sh/api/formula"}
@@ -276,27 +280,9 @@ git_push_changes() {
     return 0
   fi
 
-  local max_attempts=3
-  local attempt=1
   echo "  [GIT] Pulling latest changes and pushing to branch $GIT_BRANCH..."
-  while [ "$attempt" -le "$max_attempts" ]; do
-    if ! git pull --rebase origin "$GIT_BRANCH"; then
-      git rebase --abort 2>/dev/null || true
-      echo "  [GIT] Error: git pull --rebase origin $GIT_BRANCH failed due to conflict; aborted rebase." >&2
-      return 1
-    fi
-    if git push origin HEAD:"$GIT_BRANCH"; then
-      echo "  [GIT] Successfully pushed commits!"
-      return 0
-    fi
-    if [ "$attempt" -lt "$max_attempts" ]; then
-      echo "  [GIT] Warning: git push failed (attempt ${attempt}/${max_attempts}); retrying after rebase..." >&2
-    fi
-    attempt=$((attempt + 1))
-  done
-
-  echo "  [GIT] Error: git push origin HEAD:$GIT_BRANCH failed after ${max_attempts} attempts." >&2
-  return 1
+  git_push_with_retry "$GIT_BRANCH" 3
+  echo "  [GIT] Successfully pushed commits!"
 }
 
 # ------------------------------------------------------------------------------
@@ -339,245 +325,378 @@ echo "=================================================="
 UPDATED_LIST=()
 UPDATED_CASKS_LIST=()
 
-for FORMULA in $FORMULAS; do
+# Resolve the newest Intel-compatible <formula>@<ver> sibling for an :arm64-only formula.
+# Sets FALLBACK_FORMULA, FALLBACK_SOURCE_URL, PARSED_UPSTREAM_VER, PARSED_UPSTREAM_REV, and updates $tmp_rb.
+resolve_arm64_fallback() {
+  local base_formula="$1"
+  local tmp_rb="$2"
+
+  FALLBACK_FORMULA=""
+  FALLBACK_SOURCE_URL=""
+
+  echo "  [FALLBACK] Formula '$base_formula' requires :arm64 on macOS; searching for latest Intel-compatible version..."
+  local meta_json candidates candidate candidate_meta candidate_arm64 tmp_fallback
+  meta_json=$(curl -sSfL "${UPSTREAM_API_BASE}/${base_formula}.json" 2>/dev/null || true)
+  candidates=$(list_versioned_candidates "$base_formula" "$UPSTREAM_RAW_BASE" "$meta_json")
+  tmp_fallback=$(mktemp)
+
+  for candidate in $candidates; do
+    if ! FALLBACK_SOURCE_URL=$(fetch_upstream_formula "$candidate" "$UPSTREAM_RAW_BASE" "$tmp_fallback"); then
+      continue
+    fi
+    candidate_meta=$(extract_formula_meta "$tmp_fallback")
+    IFS='|' read -r PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV candidate_arm64 <<< "$candidate_meta"
+    if [[ "$candidate_arm64" != "true" ]]; then
+      FALLBACK_FORMULA="$candidate"
+      mv "$tmp_fallback" "$tmp_rb"
+      return 0
+    fi
+  done
+  rm -f "$tmp_fallback"
+  return 1
+}
+
+# Auto-preserve previous major (or major.minor) version as <formula>@<prev_ver> on major bumps.
+# Sets PRESERVED_CANDIDATE_PATH if a versioned sibling was preserved.
+preserve_previous_major_version() {
+  local formula="$1"
+  local local_ver="$2"
+  local upstream_ver="$3"
+  local full_ver="$4"
+  local local_path="$5"
+  local tmp_rb="$6"
+
   PRESERVED_CANDIDATE_PATH=""
-  echo ""
-  if ! is_valid_formula_name "$FORMULA"; then
-    echo "  [ERROR] Invalid formula name '$FORMULA', skipping!" >&2
-    continue
+  [[ "$AUTO_PRESERVE" == "true" && -n "$local_ver" && "$formula" != *"@"* && -f "$local_path" ]] || return 0
+
+  local local_major upstream_major local_minor upstream_minor local_mm upstream_mm
+  local_major=$(echo "$local_ver" | cut -d. -f1)
+  upstream_major=$(echo "$upstream_ver" | cut -d. -f1)
+  local_minor=$(echo "$local_ver" | cut -s -d. -f2 || true)
+  upstream_minor=$(echo "$upstream_ver" | cut -s -d. -f2 || true)
+  local_mm="${local_major}.${local_minor}"
+  upstream_mm="${upstream_major}.${upstream_minor}"
+
+  local prev_candidates=()
+  if [[ -n "$local_major" && -n "$upstream_major" && "$local_major" != "$upstream_major" ]]; then
+    prev_candidates+=("${formula}@${local_major}")
   fi
-  echo "Checking formula: $FORMULA"
-
-  # 1. Fetch upstream formula file (.rb)
-  TMP_RB=$(mktemp)
-  SOURCE_URL=""
-  if ! SOURCE_URL=$(fetch_upstream_formula "$FORMULA" "$UPSTREAM_RAW_BASE" "$TMP_RB"); then
-    echo "  [ERROR] Could not download formula for '$FORMULA' from upstream!"
-    rm -f "$TMP_RB"
-    continue
+  if [[ -n "$local_minor" && -n "$upstream_minor" && "$local_mm" != "$upstream_mm" ]]; then
+    prev_candidates+=("${formula}@${local_mm}")
   fi
 
-  # 2. Fetch upstream metadata from Homebrew API
-  UPSTREAM_VER=""
-  UPSTREAM_REV=0
-  IFS='|' read -r UPSTREAM_VER UPSTREAM_REV <<< "$(resolve_upstream_api_version "$FORMULA" "$UPSTREAM_API_BASE")"
-  UPSTREAM_REV=${UPSTREAM_REV:-0}
-
-  UPSTREAM_META=$(extract_formula_meta "$TMP_RB")
-  IFS='|' read -r PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV UPSTREAM_ARM64_ONLY <<< "$UPSTREAM_META"
-
-  if [[ "$UPSTREAM_ARM64_ONLY" == "true" ]]; then
-    if [[ "$FORMULA" == *"@"* ]]; then
-      echo "  [SKIP] Formula '$FORMULA' requires :arm64 architecture on macOS and does not support x86_64." >&2
-      rm -f "$TMP_RB"
+  local candidate candidate_path sanitized_candidate candidate_meta candidate_ver candidate_rev candidate_arm64 candidate_sha
+  for candidate in ${prev_candidates[@]+"${prev_candidates[@]}"}; do
+    if ! is_valid_formula_name "$candidate"; then
+      continue
+    fi
+    candidate_path="$FORMULA_DIR/${candidate}.rb"
+    if [[ -f "$candidate_path" ]]; then
       continue
     fi
 
-    echo "  [FALLBACK] Formula '$FORMULA' requires :arm64 on macOS; searching for latest Intel-compatible version..."
-    META_JSON=$(curl -sSfL "${UPSTREAM_API_BASE}/${FORMULA}.json" 2>/dev/null || true)
-    FALLBACK_CANDIDATES=$(list_versioned_candidates "$FORMULA" "$UPSTREAM_RAW_BASE" "$META_JSON")
-    FALLBACK_FORMULA=""
-    FALLBACK_SOURCE_URL=""
-    TMP_FALLBACK=$(mktemp)
-    for CANDIDATE in $FALLBACK_CANDIDATES; do
-      if ! FALLBACK_SOURCE_URL=$(fetch_upstream_formula "$CANDIDATE" "$UPSTREAM_RAW_BASE" "$TMP_FALLBACK"); then
+    sanitized_candidate=$(mktemp)
+    if fetch_upstream_formula "$candidate" "$UPSTREAM_RAW_BASE" "$sanitized_candidate" >/dev/null; then
+      candidate_meta=$(extract_formula_meta "$sanitized_candidate")
+      IFS='|' read -r candidate_ver candidate_rev candidate_arm64 <<< "$candidate_meta"
+      if [[ "$candidate_arm64" == "true" ]]; then
+        echo "  [AUTO-PRESERVE] Skipping $candidate: requires :arm64 architecture on macOS." >&2
+        rm -f "$sanitized_candidate"
         continue
       fi
-      CANDIDATE_META=$(extract_formula_meta "$TMP_FALLBACK")
-      IFS='|' read -r PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV CANDIDATE_ARM64_ONLY <<< "$CANDIDATE_META"
-      if [[ "$CANDIDATE_ARM64_ONLY" != "true" ]]; then
-        FALLBACK_FORMULA="$CANDIDATE"
-        mv "$TMP_FALLBACK" "$TMP_RB"
-        SOURCE_URL="$FALLBACK_SOURCE_URL"
-        break
+
+      echo "  [AUTO-PRESERVE] Major version bump detected (${local_ver} -> ${full_ver})."
+      echo "                  Preserving previous version as: $candidate"
+
+      if ! fetch_referenced_patches "$sanitized_candidate" "$UPSTREAM_RAW_BASE" "Patches" "true"; then
+        rm -f "$sanitized_candidate" "$tmp_rb"
+        exit 1
       fi
-    done
-    rm -f "$TMP_FALLBACK"
 
-    if [[ -z "$FALLBACK_FORMULA" ]]; then
-      echo "  [SKIP] Formula '$FORMULA' and its versioned variants do not support x86_64 (:arm64 only)." >&2
-      rm -f "$TMP_RB"
-      continue
+      atomic_write_file "$sanitized_candidate" "$candidate_path"
+
+      candidate_sha=$(calc_sha256 "$candidate_path")
+      candidate_ver=${candidate_ver:-$local_ver}
+      candidate_rev=${candidate_rev:-0}
+      update_formula_state "$STATE_FILE" "$candidate" "$candidate_ver" "$candidate_rev" "$candidate_sha" "is_versioned"
+
+      UPDATED_LIST+=("$candidate")
+      PRESERVED_CANDIDATE_PATH="$candidate_path"
+      break
+    else
+      rm -f "$sanitized_candidate"
     fi
+  done
+}
 
+sync_single_formula() {
+  local formula="$1"
+  PRESERVED_CANDIDATE_PATH=""
+  echo ""
+  if ! is_valid_formula_name "$formula"; then
+    echo "  [ERROR] Invalid formula name '$formula', skipping!" >&2
+    return 0
+  fi
+  echo "Checking formula: $formula"
+
+  # 1. Fetch upstream formula file (.rb)
+  local tmp_rb source_url=""
+  tmp_rb=$(mktemp)
+  if ! source_url=$(fetch_upstream_formula "$formula" "$UPSTREAM_RAW_BASE" "$tmp_rb"); then
+    echo "  [ERROR] Could not download formula for '$formula' from upstream!"
+    rm -f "$tmp_rb"
+    return 0
+  fi
+
+  # 2. Fetch upstream metadata from Homebrew API & formula source
+  local upstream_ver="" upstream_rev=0 upstream_meta upstream_arm64_only
+  PARSED_UPSTREAM_VER=""
+  PARSED_UPSTREAM_REV=0
+  IFS='|' read -r upstream_ver upstream_rev <<< "$(resolve_upstream_api_version "$formula" "$UPSTREAM_API_BASE")"
+  upstream_rev=${upstream_rev:-0}
+
+  upstream_meta=$(extract_formula_meta "$tmp_rb")
+  IFS='|' read -r PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV upstream_arm64_only <<< "$upstream_meta"
+
+  if [[ "$upstream_arm64_only" == "true" ]]; then
+    if [[ "$formula" == *"@"* ]]; then
+      echo "  [SKIP] Formula '$formula' requires :arm64 architecture on macOS and does not support x86_64." >&2
+      rm -f "$tmp_rb"
+      return 0
+    fi
+    if ! resolve_arm64_fallback "$formula" "$tmp_rb"; then
+      echo "  [SKIP] Formula '$formula' and its versioned variants do not support x86_64 (:arm64 only)." >&2
+      rm -f "$tmp_rb"
+      return 0
+    fi
     echo "  [FALLBACK] Selected latest Intel-compatible version: $FALLBACK_FORMULA"
-    FORMULA="$FALLBACK_FORMULA"
-    IFS='|' read -r UPSTREAM_VER UPSTREAM_REV <<< "$(resolve_upstream_api_version "$FORMULA" "$UPSTREAM_API_BASE")"
-    UPSTREAM_REV=${UPSTREAM_REV:-0}
+    formula="$FALLBACK_FORMULA"
+    source_url="$FALLBACK_SOURCE_URL"
+    IFS='|' read -r upstream_ver upstream_rev <<< "$(resolve_upstream_api_version "$formula" "$UPSTREAM_API_BASE")"
+    upstream_rev=${upstream_rev:-0}
   fi
 
-  LOCAL_PATH="$FORMULA_DIR/${FORMULA}.rb"
-  UPSTREAM_SHA=$(calc_sha256 "$TMP_RB")
+  local local_path="$FORMULA_DIR/${formula}.rb"
+  local upstream_sha
+  upstream_sha=$(calc_sha256 "$tmp_rb")
 
-  # Fallback: extract version/revision from .rb if API didn't return stable
-  if [[ -z "$UPSTREAM_VER" ]]; then
-    UPSTREAM_VER="${PARSED_UPSTREAM_VER}"
-    UPSTREAM_REV="${PARSED_UPSTREAM_REV:-0}"
+  if [[ -z "$upstream_ver" ]]; then
+    upstream_ver="${PARSED_UPSTREAM_VER}"
+    upstream_rev="${PARSED_UPSTREAM_REV:-0}"
   fi
-  if [[ -z "$UPSTREAM_VER" ]]; then
-    echo "  [ERROR] Could not resolve upstream version for '$FORMULA', skipping!" >&2
-    rm -f "$TMP_RB"
-    continue
+  if [[ -z "$upstream_ver" ]]; then
+    echo "  [ERROR] Could not resolve upstream version for '$formula', skipping!" >&2
+    rm -f "$tmp_rb"
+    return 0
   fi
 
   # 3. Retrieve local version & revision
-  LOCAL_VER=""
-  LOCAL_REV=0
-  LOCAL_SHA=""
+  local local_ver="" local_rev=0 local_sha="" local_meta
+  if [[ -f "$local_path" ]]; then
+    local_sha=$(calc_sha256 "$local_path")
+    local_ver=$(jq -r --arg n "$formula" '.[$n].version // empty' "$STATE_FILE" 2>/dev/null || true)
+    local_rev=$(jq -r --arg n "$formula" '.[$n].revision // 0' "$STATE_FILE" 2>/dev/null || echo "0")
+    local_rev=${local_rev:-0}
 
-  if [[ -f "$LOCAL_PATH" ]]; then
-    LOCAL_SHA=$(calc_sha256 "$LOCAL_PATH")
-    LOCAL_VER=$(jq -r --arg n "$FORMULA" '.[$n].version // empty' "$STATE_FILE" 2>/dev/null || true)
-    LOCAL_REV=$(jq -r --arg n "$FORMULA" '.[$n].revision // 0' "$STATE_FILE" 2>/dev/null || echo "0")
-    LOCAL_REV=${LOCAL_REV:-0}
-
-    # If state file entry was missing or corrupt (e.g. "unknown", multiline, or path-like), fallback to formula parser
-    if ! is_valid_formula_version "$LOCAL_VER"; then
-      LOCAL_META=$(extract_formula_meta "$LOCAL_PATH")
-      IFS='|' read -r LOCAL_VER LOCAL_REV _ <<< "$LOCAL_META"
-      LOCAL_REV=${LOCAL_REV:-0}
+    if ! is_valid_formula_version "$local_ver"; then
+      local_meta=$(extract_formula_meta "$local_path")
+      IFS='|' read -r local_ver local_rev _ <<< "$local_meta"
+      local_rev=${local_rev:-0}
     fi
   fi
 
-  echo "  Upstream: version=${UPSTREAM_VER:-unknown}, revision=${UPSTREAM_REV} (from $SOURCE_URL)"
-  echo "  Local:    version=${LOCAL_VER:-none}, revision=${LOCAL_REV}"
+  echo "  Upstream: version=${upstream_ver:-unknown}, revision=${upstream_rev} (from $source_url)"
+  echo "  Local:    version=${local_ver:-none}, revision=${local_rev}"
 
   # 4. Compare: Check if update is required
-  if [[ -n "$LOCAL_SHA" && "$LOCAL_SHA" == "$UPSTREAM_SHA" && "$FORCE_SYNC" != "true" ]]; then
+  if [[ -n "$local_sha" && "$local_sha" == "$upstream_sha" && "$FORCE_SYNC" != "true" ]]; then
     echo "  [SKIP] Formula file is byte-for-byte identical to upstream."
-    rm -f "$TMP_RB"
-    continue
+    rm -f "$tmp_rb"
+    return 0
   fi
 
-  NEEDS_UPDATE=false
+  local needs_update=false
   if [[ "$FORCE_SYNC" == "true" ]]; then
-    NEEDS_UPDATE=true
-  elif is_upstream_newer "$UPSTREAM_VER" "$UPSTREAM_REV" "$LOCAL_VER" "$LOCAL_REV"; then
-    NEEDS_UPDATE=true
+    needs_update=true
+  elif is_upstream_newer "$upstream_ver" "$upstream_rev" "$local_ver" "$local_rev"; then
+    needs_update=true
   fi
 
-  if [[ "$NEEDS_UPDATE" != "true" ]]; then
-    echo "  [SKIP] Local formula is already at latest version (${LOCAL_VER}_${LOCAL_REV})."
-    rm -f "$TMP_RB"
-    continue
+  if [[ "$needs_update" != "true" ]]; then
+    echo "  [SKIP] Local formula is already at latest version (${local_ver}_${local_rev})."
+    rm -f "$tmp_rb"
+    return 0
   fi
 
-  FULL_VER="${UPSTREAM_VER}"
-  if (( UPSTREAM_REV > 0 )); then
-    FULL_VER="${UPSTREAM_VER}_${UPSTREAM_REV}"
+  local full_ver="$upstream_ver"
+  if (( upstream_rev > 0 )); then
+    full_ver="${upstream_ver}_${upstream_rev}"
   fi
-  echo "  [UPDATE] Upstream has newer version: ${FULL_VER} (local: ${LOCAL_VER:-none})"
+  echo "  [UPDATE] Upstream has newer version: ${full_ver} (local: ${local_ver:-none})"
 
   if [[ "$DRY_RUN" == "true" ]]; then
-    echo "  [DRY RUN] Would write $LOCAL_PATH and commit."
-    UPDATED_LIST+=("$FORMULA")
-    rm -f "$TMP_RB"
-    continue
+    echo "  [DRY RUN] Would write $local_path and commit."
+    UPDATED_LIST+=("$formula")
+    rm -f "$tmp_rb"
+    return 0
   fi
 
-  # Fetch any patches referenced by the formula in Patches/ before modifying repository files
-  if ! fetch_referenced_patches "$TMP_RB" "$UPSTREAM_RAW_BASE" "Patches" "true"; then
-    rm -f "$TMP_RB"
+  if ! fetch_referenced_patches "$tmp_rb" "$UPSTREAM_RAW_BASE" "Patches" "true"; then
+    rm -f "$tmp_rb"
     exit 1
   fi
 
-  # Auto-preserve previous major version as <formula>@<prev_version> on major bumps
-  if [[ "$AUTO_PRESERVE" == "true" && -n "$LOCAL_VER" && "$FORMULA" != *"@"* && -f "$LOCAL_PATH" ]]; then
-    LOCAL_MAJOR=$(echo "$LOCAL_VER" | cut -d. -f1)
-    UPSTREAM_MAJOR=$(echo "$UPSTREAM_VER" | cut -d. -f1)
-
-    LOCAL_MINOR=$(echo "$LOCAL_VER" | cut -s -d. -f2 || true)
-    UPSTREAM_MINOR=$(echo "$UPSTREAM_VER" | cut -s -d. -f2 || true)
-    LOCAL_MAJOR_MINOR="${LOCAL_MAJOR}.${LOCAL_MINOR}"
-    UPSTREAM_MAJOR_MINOR="${UPSTREAM_MAJOR}.${UPSTREAM_MINOR}"
-
-    PREV_CANDIDATES=()
-    if [[ -n "$LOCAL_MAJOR" && -n "$UPSTREAM_MAJOR" && "$LOCAL_MAJOR" != "$UPSTREAM_MAJOR" ]]; then
-      PREV_CANDIDATES+=("${FORMULA}@${LOCAL_MAJOR}")
-    fi
-    if [[ -n "$LOCAL_MINOR" && -n "$UPSTREAM_MINOR" && "$LOCAL_MAJOR_MINOR" != "$UPSTREAM_MAJOR_MINOR" ]]; then
-      PREV_CANDIDATES+=("${FORMULA}@${LOCAL_MAJOR_MINOR}")
-    fi
-
-    for CANDIDATE in ${PREV_CANDIDATES[@]+"${PREV_CANDIDATES[@]}"}; do
-      if [[ ! "$CANDIDATE" =~ ^[a-zA-Z0-9._+-]+(@[0-9.]+)?$ ]]; then
-        continue
-      fi
-      CANDIDATE_PATH="$FORMULA_DIR/${CANDIDATE}.rb"
-      if [[ -f "$CANDIDATE_PATH" ]]; then
-        continue
-      fi
-
-      SANITIZED_CANDIDATE=$(mktemp)
-      if fetch_upstream_formula "$CANDIDATE" "$UPSTREAM_RAW_BASE" "$SANITIZED_CANDIDATE" >/dev/null; then
-        CANDIDATE_META=$(extract_formula_meta "$SANITIZED_CANDIDATE")
-        IFS='|' read -r CANDIDATE_VER CANDIDATE_REV CANDIDATE_ARM64_ONLY <<< "$CANDIDATE_META"
-        if [[ "$CANDIDATE_ARM64_ONLY" == "true" ]]; then
-          echo "  [AUTO-PRESERVE] Skipping $CANDIDATE: requires :arm64 architecture on macOS." >&2
-          rm -f "$SANITIZED_CANDIDATE"
-          continue
-        fi
-
-        echo "  [AUTO-PRESERVE] Major version bump detected (${LOCAL_VER} -> ${FULL_VER})."
-        echo "                  Preserving previous version as: $CANDIDATE"
-
-        if ! fetch_referenced_patches "$SANITIZED_CANDIDATE" "$UPSTREAM_RAW_BASE" "Patches" "true"; then
-          rm -f "$SANITIZED_CANDIDATE" "$TMP_RB"
-          exit 1
-        fi
-
-        chmod 644 "$SANITIZED_CANDIDATE"
-        mv "$SANITIZED_CANDIDATE" "$CANDIDATE_PATH"
-
-        CANDIDATE_SHA=$(calc_sha256 "$CANDIDATE_PATH")
-        CANDIDATE_VER=${CANDIDATE_VER:-$LOCAL_VER}
-        CANDIDATE_REV=${CANDIDATE_REV:-0}
-        update_formula_state "$STATE_FILE" "$CANDIDATE" "$CANDIDATE_VER" "$CANDIDATE_REV" "$CANDIDATE_SHA" "is_versioned"
-
-        UPDATED_LIST+=("$CANDIDATE")
-        PRESERVED_CANDIDATE_PATH="$CANDIDATE_PATH"
-        break
-      else
-        rm -f "$SANITIZED_CANDIDATE"
-      fi
-    done
-  fi
+  preserve_previous_major_version "$formula" "$local_ver" "$upstream_ver" "$full_ver" "$local_path" "$tmp_rb"
 
   # Apply update
-  chmod 644 "$TMP_RB"
-  mv "$TMP_RB" "$LOCAL_PATH"
+  atomic_write_file "$tmp_rb" "$local_path"
 
-  # Qualify any existing tap runtime dependencies in the updated formula(s)
   if [[ -f "$SCRIPT_DIR/qualify_dependencies.sh" ]]; then
-    QUALIFY_ARGS=(--formula-dir "$FORMULA_DIR" "$FORMULA")
+    local qualify_args=(--formula-dir "$FORMULA_DIR" "$formula")
     if [[ -n "$PRESERVED_CANDIDATE_PATH" && -f "$PRESERVED_CANDIDATE_PATH" ]]; then
-      QUALIFY_ARGS+=("$(basename "$PRESERVED_CANDIDATE_PATH" .rb)")
+      qualify_args+=("$(basename "$PRESERVED_CANDIDATE_PATH" .rb)")
     fi
-    bash "$SCRIPT_DIR/qualify_dependencies.sh" "${QUALIFY_ARGS[@]}" >/dev/null
+    bash "$SCRIPT_DIR/qualify_dependencies.sh" "${qualify_args[@]}" >/dev/null
   fi
 
-  # Update state JSON
-  STATE_FLAG=""
+  local state_flag=""
   if [[ "$IS_DEPENDENCY" == "true" ]]; then
-    STATE_FLAG="is_dependency"
+    state_flag="is_dependency"
   fi
-  update_formula_state "$STATE_FILE" "$FORMULA" "$UPSTREAM_VER" "$UPSTREAM_REV" "$UPSTREAM_SHA" "$STATE_FLAG"
+  update_formula_state "$STATE_FILE" "$formula" "$upstream_ver" "$upstream_rev" "$upstream_sha" "$state_flag"
+  UPDATED_LIST+=("$formula")
 
-  UPDATED_LIST+=("$FORMULA")
-
-  # 5. Git Commit and Push per formula
+  # 5. Git Commit per formula
   if [[ "$AUTO_COMMIT" == "true" ]]; then
-    FILES_TO_STAGE=("$LOCAL_PATH" "$STATE_FILE")
+    local files_to_stage=("$local_path" "$STATE_FILE")
     if [[ -n "$PRESERVED_CANDIDATE_PATH" && -f "$PRESERVED_CANDIDATE_PATH" ]]; then
-      FILES_TO_STAGE+=("$PRESERVED_CANDIDATE_PATH")
+      files_to_stage+=("$PRESERVED_CANDIDATE_PATH")
     fi
     if [[ -d "Patches" ]]; then
-      FILES_TO_STAGE+=("Patches")
+      files_to_stage+=("Patches")
     fi
-
-    COMMIT_MSG="Update $FORMULA formula to $FULL_VER"
-    git_commit "$COMMIT_MSG" "${FILES_TO_STAGE[@]}"
+    git_commit "Update $formula formula to $full_ver" "${files_to_stage[@]}"
   fi
+}
+
+sync_single_cask() {
+  local cask="$1"
+  echo ""
+  if ! is_valid_cask_name "$cask"; then
+    echo "  [ERROR] Invalid cask name '$cask', skipping!" >&2
+    return 0
+  fi
+  echo "Checking cask: $cask"
+  local local_cask_path="$CASK_DIR/${cask}.rb"
+
+  # 1. Fetch upstream cask metadata from Homebrew Cask API
+  local cask_meta_json upstream_cask_ver="" ruby_source_path=""
+  cask_meta_json=$(curl -sSfL "${UPSTREAM_CASK_API_BASE}/${cask}.json" 2>/dev/null || true)
+  if [[ -n "$cask_meta_json" ]]; then
+    upstream_cask_ver=$(echo "$cask_meta_json" | jq -r '.version // empty' 2>/dev/null || true)
+    ruby_source_path=$(echo "$cask_meta_json" | jq -r '.ruby_source_path // empty' 2>/dev/null || true)
+  fi
+
+  local first_char
+  first_char=$(printf "%s" "${cask:0:1}" | tr '[:upper:]' '[:lower:]')
+  if [[ -z "$ruby_source_path" ]]; then
+    ruby_source_path="Casks/${first_char}/${cask}.rb"
+  fi
+
+  local tmp_cask_rb cask_source_url cask_fallback_url cask_root_url
+  tmp_cask_rb=$(mktemp)
+  cask_source_url="${UPSTREAM_CASK_RAW_BASE}/${ruby_source_path}"
+  cask_fallback_url="${UPSTREAM_CASK_RAW_BASE}/Casks/${first_char}/${cask}.rb"
+  cask_root_url="${UPSTREAM_CASK_RAW_BASE}/Casks/${cask}.rb"
+
+  if curl -sSfL -o "$tmp_cask_rb" "$cask_source_url" 2>/dev/null; then
+    :
+  elif curl -sSfL -o "$tmp_cask_rb" "$cask_fallback_url" 2>/dev/null; then
+    cask_source_url="$cask_fallback_url"
+  elif curl -sSfL -o "$tmp_cask_rb" "$cask_root_url" 2>/dev/null; then
+    cask_source_url="$cask_root_url"
+  else
+    echo "  [ERROR] Could not download cask for '$cask' from upstream!" >&2
+    rm -f "$tmp_cask_rb"
+    return 0
+  fi
+
+  local sanitized_cask_tmp
+  sanitized_cask_tmp=$(mktemp)
+  grep -v -E '^[[:space:]]*no_autobump!' "$tmp_cask_rb" > "$sanitized_cask_tmp" || true
+  mv "$sanitized_cask_tmp" "$tmp_cask_rb"
+
+  if [[ -z "$upstream_cask_ver" ]]; then
+    upstream_cask_ver=$(grep -E '^[[:space:]]*version[[:space:]]+' "$tmp_cask_rb" | head -n 1 | awk '{print $2}' | tr -d '"'\''' || true)
+  fi
+  if [[ -z "$upstream_cask_ver" ]]; then
+    echo "  [ERROR] Could not resolve upstream version for cask '$cask', skipping!" >&2
+    rm -f "$tmp_cask_rb"
+    return 0
+  fi
+
+  local upstream_cask_sha local_cask_ver=""
+  upstream_cask_sha=$(calc_sha256 "$tmp_cask_rb")
+  if [[ -f "$local_cask_path" ]]; then
+    local_cask_ver=$(jq -r --arg n "$cask" '.[$n].version // .[$n] // empty' "$CASK_STATE_FILE" 2>/dev/null || true)
+    if [[ -z "$local_cask_ver" ]]; then
+      local_cask_ver=$(grep -E '^[[:space:]]*version[[:space:]]+' "$local_cask_path" | head -n 1 | awk '{print $2}' | tr -d '"'\''' || true)
+    fi
+  fi
+
+  echo "  Upstream Cask: version=${upstream_cask_ver:-unknown} (from $cask_source_url)"
+  echo "  Local Cask:    version=${local_cask_ver:-none}"
+
+  local cask_needs_update=false
+  if [[ "$FORCE_SYNC" == "true" ]]; then
+    cask_needs_update=true
+  elif [[ ! -f "$local_cask_path" ]]; then
+    cask_needs_update=true
+  elif is_upstream_newer "$upstream_cask_ver" 0 "$local_cask_ver" 0; then
+    cask_needs_update=true
+  fi
+
+  if [[ "$cask_needs_update" != "true" ]]; then
+    echo "  [SKIP] Local cask is already at latest version (${local_cask_ver})."
+    rm -f "$tmp_cask_rb"
+    return 0
+  fi
+
+  echo "  [UPDATE] Syncing cask $cask version ${upstream_cask_ver} (local: ${local_cask_ver:-none})"
+
+  if [[ "$DRY_RUN" == "true" ]]; then
+    echo "  [DRY RUN] Would write $local_cask_path and commit."
+    UPDATED_CASKS_LIST+=("$cask")
+    rm -f "$tmp_cask_rb"
+    return 0
+  fi
+
+  atomic_write_file "$tmp_cask_rb" "$local_cask_path"
+
+  local timestamp tmp_cask_state
+  timestamp=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
+  tmp_cask_state=$(mktemp)
+  if jq --arg n "$cask" \
+     --arg v "$upstream_cask_ver" \
+     --arg s "$upstream_cask_sha" \
+     --arg t "$timestamp" \
+     '.[$n] = ((if (.[$n] | type) == "object" then .[$n] else {} end) + {version: $v, sha256: $s, last_updated: $t})' \
+     "$CASK_STATE_FILE" > "$tmp_cask_state"; then
+    atomic_write_file "$tmp_cask_state" "$CASK_STATE_FILE"
+  else
+    rm -f "$tmp_cask_state"
+    exit 1
+  fi
+
+  UPDATED_CASKS_LIST+=("$cask")
+
+  if [[ "$AUTO_COMMIT" == "true" ]]; then
+    git_commit "Update $cask cask to $upstream_cask_ver" "$local_cask_path" "$CASK_STATE_FILE"
+  fi
+}
+
+for FORMULA in $FORMULAS; do
+  sync_single_formula "$FORMULA"
 done
 
 if [[ "$WITH_DEPS" == "true" && ${#UPDATED_LIST[@]} -gt 0 && "$DRY_RUN" != "true" ]]; then
@@ -600,126 +719,8 @@ if [[ "$WITH_DEPS" == "true" && ${#UPDATED_LIST[@]} -gt 0 && "$DRY_RUN" != "true
   fi
 fi
 
-# ------------------------------------------------------------------------------
-# Cask Sync Loop
-# ------------------------------------------------------------------------------
 for CASK in $CASKS; do
-  echo ""
-  if ! is_valid_cask_name "$CASK"; then
-    echo "  [ERROR] Invalid cask name '$CASK', skipping!" >&2
-    continue
-  fi
-  echo "Checking cask: $CASK"
-  LOCAL_CASK_PATH="$CASK_DIR/${CASK}.rb"
-
-  # 1. Fetch upstream cask metadata from Homebrew Cask API
-  CASK_API_URL="${UPSTREAM_CASK_API_BASE}/${CASK}.json"
-  CASK_META_JSON=$(curl -sSfL "$CASK_API_URL" 2>/dev/null || true)
-
-  UPSTREAM_CASK_VER=""
-  RUBY_SOURCE_PATH=""
-  if [[ -n "$CASK_META_JSON" ]]; then
-    UPSTREAM_CASK_VER=$(echo "$CASK_META_JSON" | jq -r '.version // empty' 2>/dev/null || true)
-    RUBY_SOURCE_PATH=$(echo "$CASK_META_JSON" | jq -r '.ruby_source_path // empty' 2>/dev/null || true)
-  fi
-
-  FIRST_CHAR=$(printf "%s" "${CASK:0:1}" | tr '[:upper:]' '[:lower:]')
-  if [[ -z "$RUBY_SOURCE_PATH" ]]; then
-    RUBY_SOURCE_PATH="Casks/${FIRST_CHAR}/${CASK}.rb"
-  fi
-
-  TMP_CASK_RB=$(mktemp)
-  CASK_SOURCE_URL="${UPSTREAM_CASK_RAW_BASE}/${RUBY_SOURCE_PATH}"
-  CASK_FALLBACK_URL="${UPSTREAM_CASK_RAW_BASE}/Casks/${FIRST_CHAR}/${CASK}.rb"
-  CASK_ROOT_URL="${UPSTREAM_CASK_RAW_BASE}/Casks/${CASK}.rb"
-
-  if curl -sSfL -o "$TMP_CASK_RB" "$CASK_SOURCE_URL" 2>/dev/null; then
-    :
-  elif curl -sSfL -o "$TMP_CASK_RB" "$CASK_FALLBACK_URL" 2>/dev/null; then
-    CASK_SOURCE_URL="$CASK_FALLBACK_URL"
-  elif curl -sSfL -o "$TMP_CASK_RB" "$CASK_ROOT_URL" 2>/dev/null; then
-    CASK_SOURCE_URL="$CASK_ROOT_URL"
-  else
-    echo "  [ERROR] Could not download cask for '$CASK' from upstream!" >&2
-    rm -f "$TMP_CASK_RB"
-    continue
-  fi
-
-  SANITIZED_CASK_TMP=$(mktemp)
-  grep -v -E '^[[:space:]]*no_autobump!' "$TMP_CASK_RB" > "$SANITIZED_CASK_TMP" || true
-  mv "$SANITIZED_CASK_TMP" "$TMP_CASK_RB"
-
-  if [[ -z "$UPSTREAM_CASK_VER" ]]; then
-    UPSTREAM_CASK_VER=$(grep -E '^[[:space:]]*version[[:space:]]+' "$TMP_CASK_RB" | head -n 1 | awk '{print $2}' | tr -d '"'\''' || true)
-  fi
-  if [[ -z "$UPSTREAM_CASK_VER" ]]; then
-    echo "  [ERROR] Could not resolve upstream version for cask '$CASK', skipping!" >&2
-    rm -f "$TMP_CASK_RB"
-    continue
-  fi
-
-  UPSTREAM_CASK_SHA=$(calc_sha256 "$TMP_CASK_RB")
-
-  LOCAL_CASK_VER=""
-  LOCAL_CASK_SHA=""
-  if [[ -f "$LOCAL_CASK_PATH" ]]; then
-    LOCAL_CASK_SHA=$(calc_sha256 "$LOCAL_CASK_PATH")
-    LOCAL_CASK_VER=$(jq -r --arg n "$CASK" '.[$n].version // .[$n] // empty' "$CASK_STATE_FILE" 2>/dev/null || true)
-    if [[ -z "$LOCAL_CASK_VER" ]]; then
-      LOCAL_CASK_VER=$(grep -E '^[[:space:]]*version[[:space:]]+' "$LOCAL_CASK_PATH" | head -n 1 | awk '{print $2}' | tr -d '"'\''' || true)
-    fi
-  fi
-
-  echo "  Upstream Cask: version=${UPSTREAM_CASK_VER:-unknown} (from $CASK_SOURCE_URL)"
-  echo "  Local Cask:    version=${LOCAL_CASK_VER:-none}"
-
-  CASK_NEEDS_UPDATE=false
-  if [[ "$FORCE_SYNC" == "true" ]]; then
-    CASK_NEEDS_UPDATE=true
-  elif [[ ! -f "$LOCAL_CASK_PATH" ]]; then
-    CASK_NEEDS_UPDATE=true
-  elif is_upstream_newer "$UPSTREAM_CASK_VER" 0 "$LOCAL_CASK_VER" 0; then
-    CASK_NEEDS_UPDATE=true
-  fi
-
-  if [[ "$CASK_NEEDS_UPDATE" != "true" ]]; then
-    echo "  [SKIP] Local cask is already at latest version (${LOCAL_CASK_VER})."
-    rm -f "$TMP_CASK_RB"
-    continue
-  fi
-
-  echo "  [UPDATE] Syncing cask $CASK version ${UPSTREAM_CASK_VER} (local: ${LOCAL_CASK_VER:-none})"
-
-  if [[ "$DRY_RUN" == "true" ]]; then
-    echo "  [DRY RUN] Would write $LOCAL_CASK_PATH and commit."
-    UPDATED_CASKS_LIST+=("$CASK")
-    rm -f "$TMP_CASK_RB"
-    continue
-  fi
-
-  chmod 644 "$TMP_CASK_RB"
-  mv "$TMP_CASK_RB" "$LOCAL_CASK_PATH"
-
-  TIMESTAMP=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-  TMP_CASK_STATE=$(mktemp)
-  if jq --arg n "$CASK" \
-     --arg v "$UPSTREAM_CASK_VER" \
-     --arg s "$UPSTREAM_CASK_SHA" \
-     --arg t "$TIMESTAMP" \
-     '.[$n] = ((if (.[$n] | type) == "object" then .[$n] else {} end) + {version: $v, sha256: $s, last_updated: $t})' \
-     "$CASK_STATE_FILE" > "$TMP_CASK_STATE"; then
-    chmod 644 "$TMP_CASK_STATE"
-    mv "$TMP_CASK_STATE" "$CASK_STATE_FILE"
-  else
-    rm -f "$TMP_CASK_STATE"
-    exit 1
-  fi
-
-  UPDATED_CASKS_LIST+=("$CASK")
-
-  if [[ "$AUTO_COMMIT" == "true" ]]; then
-    git_commit "Update $CASK cask to $UPSTREAM_CASK_VER" "$LOCAL_CASK_PATH" "$CASK_STATE_FILE"
-  fi
+  sync_single_cask "$CASK"
 done
 
 TOTAL_UPDATED_COUNT=$(( ${#UPDATED_LIST[@]} + ${#UPDATED_CASKS_LIST[@]} ))

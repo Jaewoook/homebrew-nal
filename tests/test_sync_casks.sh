@@ -7,9 +7,7 @@ SYNC_SCRIPT="${SCRIPT_DIR}/scripts/sync_formulas.sh"
 TMP_DIR=$(mktemp -d)
 trap 'rm -rf "$TMP_DIR"' EXIT
 
-mkdir -p "$TMP_DIR/scripts" "$TMP_DIR/Formula" "$TMP_DIR/Casks" "$TMP_DIR/mock_bin"
-cp "$SYNC_SCRIPT" "$TMP_DIR/scripts/sync_formulas.sh"
-cp "${SCRIPT_DIR}/scripts/formula_helpers.sh" "$TMP_DIR/scripts/formula_helpers.sh"
+mkdir -p "$TMP_DIR/Formula" "$TMP_DIR/Casks" "$TMP_DIR/mock_bin"
 echo "{}" > "$TMP_DIR/.formula-versions.json"
 echo "{}" > "$TMP_DIR/.cask-versions.json"
 
@@ -58,7 +56,7 @@ chmod +x "$TMP_DIR/mock_bin/curl"
 OUTPUT_FILE="$TMP_DIR/github_output.txt"
 (
   cd "$TMP_DIR"
-  PATH="$TMP_DIR/mock_bin:$PATH" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$TMP_DIR/scripts/sync_formulas.sh" --casks ghostty --no-commit
+  PATH="$TMP_DIR/mock_bin:$PATH" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$SYNC_SCRIPT" --casks ghostty --no-commit
 )
 
 if [ ! -f "$TMP_DIR/Casks/ghostty.rb" ]; then
@@ -83,7 +81,7 @@ touch "$TMP_DIR/Casks/extra.rb"
 (
   cd "$TMP_DIR"
   # Run in scheduled mode (no formulas or casks arguments)
-  PATH="$TMP_DIR/mock_bin:$PATH" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$TMP_DIR/scripts/sync_formulas.sh" --dry-run > "$TMP_DIR/scheduled.log" 2>&1
+  PATH="$TMP_DIR/mock_bin:$PATH" GITHUB_OUTPUT="$OUTPUT_FILE" bash "$SYNC_SCRIPT" --dry-run > "$TMP_DIR/scheduled.log" 2>&1
 )
 
 if ! grep -q "Checking cask: extra" "$TMP_DIR/scheduled.log"; then

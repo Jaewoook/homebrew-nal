@@ -13,10 +13,7 @@ mkdir -p \
   "${MOCK_UPSTREAM}/Formula/n" \
   "${MOCK_UPSTREAM}/Formula/l" \
   "${MOCK_UPSTREAM}/api" \
-  "${MOCK_WORK}/scripts" \
   "${MOCK_WORK}/Formula"
-cp "$SYNC_SCRIPT" "${MOCK_WORK}/scripts/sync_formulas.sh"
-cp "${SCRIPT_DIR}/scripts/formula_helpers.sh" "${MOCK_WORK}/scripts/formula_helpers.sh"
 echo "{}" > "${MOCK_WORK}/.formula-versions.json"
 echo "{}" > "${MOCK_WORK}/.cask-versions.json"
 
@@ -55,7 +52,7 @@ fi
 OUT_LATEST=$(
   cd "$MOCK_WORK"
   UPSTREAM_RAW_BASE="file://${MOCK_UPSTREAM}" UPSTREAM_API_BASE="file://${MOCK_UPSTREAM}/api" \
-    bash "${MOCK_WORK}/scripts/sync_formulas.sh" --dry-run node
+    bash "$SYNC_SCRIPT" --dry-run node
 )
 if ! echo "$OUT_LATEST" | grep -q "Checking formula: node" || ! echo "$OUT_LATEST" | grep -q "Upstream has newer version: 24.0.0"; then
   echo "Assertion failed: did not resolve mocked node 24.0.0: $OUT_LATEST"
@@ -70,7 +67,7 @@ fi
 OUT_SPECIFIC=$(
   cd "$MOCK_WORK"
   UPSTREAM_RAW_BASE="file://${MOCK_UPSTREAM}" UPSTREAM_API_BASE="file://${MOCK_UPSTREAM}/api" \
-    bash "${MOCK_WORK}/scripts/sync_formulas.sh" --dry-run node@22
+    bash "$SYNC_SCRIPT" --dry-run node@22
 )
 if ! echo "$OUT_SPECIFIC" | grep -q "Checking formula: node@22" || ! echo "$OUT_SPECIFIC" | grep -q "Upstream has newer version: 22.14.0"; then
   echo "Assertion failed: did not resolve mocked node@22 22.14.0: $OUT_SPECIFIC"
@@ -95,7 +92,7 @@ OUT_MULTI=$(
   cd "$MOCK_WORK"
   PATH="${MOCK_WORK}/mock_bin:$PATH" \
   UPSTREAM_RAW_BASE="file://${MOCK_UPSTREAM}" UPSTREAM_API_BASE="file://${MOCK_UPSTREAM}/api" \
-    bash "${MOCK_WORK}/scripts/sync_formulas.sh" --dry-run --push node node@22 llvm@18
+    bash "$SYNC_SCRIPT" --dry-run --push node node@22 llvm@18
 )
 if ! echo "$OUT_MULTI" | grep -q "Checking formula: node" || \
    ! echo "$OUT_MULTI" | grep -q "Checking formula: node@22" || \
@@ -119,7 +116,7 @@ echo '{"name":"node","versions":{"stable":"1.0.0"},"revision":0}' > "${MOCK_UPST
 OUT_PRE=$(
   cd "$MOCK_WORK"
   UPSTREAM_RAW_BASE="file://${MOCK_UPSTREAM}" UPSTREAM_API_BASE="file://${MOCK_UPSTREAM}/api" \
-    bash "${MOCK_WORK}/scripts/sync_formulas.sh" --dry-run node
+    bash "$SYNC_SCRIPT" --dry-run node
 )
 if ! echo "$OUT_PRE" | grep -q "Upstream has newer version: 1.0.0 (local: 1.0.0-rc1)"; then
   echo "Assertion failed: final 1.0.0 should be considered newer than 1.0.0-rc1: $OUT_PRE"

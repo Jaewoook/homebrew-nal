@@ -40,8 +40,8 @@ case "$TYPE_CLEAN" in
 esac
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/formula_helpers.sh
-source "${SCRIPT_DIR}/formula_helpers.sh"
+# shellcheck source=scripts/lib/common.sh
+source "${SCRIPT_DIR}/lib/common.sh"
 
 if [ -z "$PKG_NAME" ] || ! is_valid_cask_name "$PKG_NAME"; then
   echo "::error::Invalid or missing package name: $PKG_NAME" >&2
