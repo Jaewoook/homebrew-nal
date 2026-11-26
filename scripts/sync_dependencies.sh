@@ -135,7 +135,12 @@ register_dependency() {
   if [ -n "$prev_depth" ]; then
     local tmp_vis
     tmp_vis=$(mktemp)
-    awk -v d="$dep" '$1 != d { print }' "$VISITED_FILE" > "$tmp_vis" && mv "$tmp_vis" "$VISITED_FILE"
+    if awk -v d="$dep" '$1 != d { print }' "$VISITED_FILE" > "$tmp_vis"; then
+      mv "$tmp_vis" "$VISITED_FILE"
+    else
+      rm -f "$tmp_vis"
+      return 1
+    fi
   fi
   echo "$dep $current_depth" >> "$VISITED_FILE"
 

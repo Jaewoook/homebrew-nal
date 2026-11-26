@@ -145,7 +145,7 @@ flowchart LR
 - `Formula/<first-letter>/<name>.rb` (standard)
 - `Formula/lib/<name>.rb` (for `lib*` packages, e.g. `libffi`, `libnghttp2`, `libuv`)
 
-`fetch_upstream_formula` in [`scripts/formula_helpers.sh`](scripts/formula_helpers.sh) (shared by [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) and [`scripts/sync_dependencies.sh`](scripts/sync_dependencies.sh)) dynamically probes:
+`fetch_upstream_formula` in [`scripts/lib/upstream_helpers.sh`](scripts/lib/upstream_helpers.sh) (shared by [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) and [`scripts/sync_dependencies.sh`](scripts/sync_dependencies.sh)) dynamically probes:
 ```bash
 https://raw.githubusercontent.com/Homebrew/homebrew-core/master/Formula/lib/${dep}.rb
 https://raw.githubusercontent.com/Homebrew/homebrew-core/master/Formula/${first_char}/${dep}.rb
@@ -155,7 +155,7 @@ Formulas are sanitized (stripping `no_autobump!`) and saved into the tap's flat 
 
 ### Intel (`x86_64`) Compatibility Policy & Versioned Fallback
 When upstream drops Intel macOS support for an unversioned formula (`depends_on arch: :arm64` outside `on_linux`/`on_arm` blocks and with no `on_intel` alternative):
-1. `extract_formula_meta` in [`scripts/formula_helpers.sh`](scripts/formula_helpers.sh) flags the formula as `arm64_only=true`.
+1. `extract_formula_meta` in [`scripts/lib/upstream_helpers.sh`](scripts/lib/upstream_helpers.sh) flags the formula as `arm64_only=true`.
 2. For unversioned formulas (e.g. `openjdk`), `list_versioned_candidates` discovers upstream `<formula>@<ver>` siblings via the Homebrew Formulae API (`versioned_formulae`), local directories (`file://` test upstreams), or the GitHub Contents API, sorted newest-first by numeric version tuple.
 3. [`scripts/sync_formulas.sh`](scripts/sync_formulas.sh) selects the newest sibling that supports Intel `x86_64` (e.g. `openjdk@25`), syncs it as `Formula/<formula>@<ver>.rb`, and tracks it in `.formula-versions.json`.
 4. If an explicitly versioned formula (`<formula>@<ver>`) is `:arm64`-only or no Intel-compatible variant exists, it is skipped cleanly without committing an unbuildable formula.

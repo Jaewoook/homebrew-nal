@@ -621,9 +621,13 @@ sync_single_cask() {
     return 0
   fi
 
-  local sanitized_cask_tmp
+  local sanitized_cask_tmp grep_rc=0
   sanitized_cask_tmp=$(mktemp)
-  grep -v -E '^[[:space:]]*no_autobump!' "$tmp_cask_rb" > "$sanitized_cask_tmp" || true
+  grep -v -E '^[[:space:]]*no_autobump!' "$tmp_cask_rb" > "$sanitized_cask_tmp" || grep_rc=$?
+  if [ "$grep_rc" -gt 1 ]; then
+    rm -f "$sanitized_cask_tmp" "$tmp_cask_rb"
+    return "$grep_rc"
+  fi
   mv "$sanitized_cask_tmp" "$tmp_cask_rb"
 
   if [[ -z "$upstream_cask_ver" ]]; then
