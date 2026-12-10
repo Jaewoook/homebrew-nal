@@ -39,12 +39,23 @@ fetch_upstream_formula() {
     return 1
   fi
 
-  local grep_rc=0
-  grep -v -E '^[[:space:]]*no_autobump!' "$tmp" > "$dest" || grep_rc=$?
-  rm -f "$tmp"
-  if [ "$grep_rc" -gt 1 ]; then
-    return "$grep_rc"
+  if ! PYTHONPATH="${_NAL_UPSTREAM_LIB_DIR}${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$tmp" "$dest" <<'PY'
+import sys
+from ruby_dsl import sanitize_upstream_formula
+
+src_path, dst_path = sys.argv[1:3]
+with open(src_path, "r", encoding="utf-8") as f:
+    content = f.read()
+
+sanitized = sanitize_upstream_formula(content)
+with open(dst_path, "w", encoding="utf-8") as f:
+    f.write(sanitized)
+PY
+  then
+    rm -f "$tmp"
+    return 1
   fi
+  rm -f "$tmp"
   printf '%s\n' "$source_url"
   return 0
 }
@@ -242,6 +253,133 @@ if not version and url:
 arm64_only = "true" if (requires_arm64 and not has_on_intel) else "false"
 print(f"{version}|{revision}|{arm64_only}")
 PY
+}
+
+# Resolve the newest Intel-compatible <formula>@<ver> sibling for an :arm64-only formula.
+# Searches versioned candidates newest-first; on the first candidate that is not :arm64-only,
+# moves the fetched temp file to <dest_rb> and prints "<candidate>|<source_url>|<ver>|<rev>".
+# Usage: resolve_arm64_fallback_formula <base_formula> <upstream_raw_base> <upstream_api_base> <dest_rb>
+resolve_arm64_fallback_formula() {
+  local base_formula="$1"
+  local upstream_raw_base="$2"
+  local upstream_api_base="${3:-}"
+  local dest_rb="$4"
+
+  local meta_json="" candidates candidate candidate_meta candidate_arm64
+  local candidate_ver candidate_rev tmp_fallback source_url
+
+  if [ -n "$upstream_api_base" ]; then
+    local cache_file=""
+    if [ -n "${UPSTREAM_API_CACHE_DIR:-}" ] && [ -d "$UPSTREAM_API_CACHE_DIR" ]; then
+      cache_file="${UPSTREAM_API_CACHE_DIR}/${base_formula}.json"
+    fi
+    if [ -n "$cache_file" ] && [ -f "$cache_file" ]; then
+      meta_json=$(cat "$cache_file" 2>/dev/null || true)
+    else
+      meta_json=$(curl -sSfL --max-time 30 "${upstream_api_base}/${base_formula}.json" 2>/dev/null || true)
+      if [ -n "$cache_file" ] && [ -n "$meta_json" ]; then
+        printf '%s' "$meta_json" > "${cache_file}.tmp.$$" 2>/dev/null && mv -f "${cache_file}.tmp.$$" "$cache_file" 2>/dev/null || rm -f "${cache_file}.tmp.$$" 2>/dev/null || true
+      fi
+    fi
+  fi
+  candidates=$(list_versioned_candidates "$base_formula" "$upstream_raw_base" "$meta_json" || true)
+  tmp_fallback=$(mktemp)
+
+  for candidate in $candidates; do
+    rm -f "$tmp_fallback"
+    if ! source_url=$(fetch_upstream_formula "$candidate" "$upstream_raw_base" "$tmp_fallback"); then
+      continue
+    fi
+    candidate_meta=$(extract_formula_meta "$tmp_fallback" || true)
+    IFS='|' read -r candidate_ver candidate_rev candidate_arm64 <<< "$candidate_meta"
+    if [[ "$candidate_arm64" == "false" ]]; then
+      mv "$tmp_fallback" "$dest_rb"
+      printf '%s|%s|%s|%s\n' "$candidate" "$source_url" "${candidate_ver:-}" "${candidate_rev:-0}"
+      return 0
+    fi
+  done
+  rm -f "$tmp_fallback"
+  return 1
+}
+
+# Resolve macOS Intel runtime dependency names for a formula by combining:
+#   1) DSL-extracted depends_on entries (extract_formula_deps, tap prefix stripped)
+#   2) Upstream Homebrew API JSON .dependencies[] (catches dynamically generated/conditional
+#      macOS runtime deps that static regex scanning can miss)
+# Invalid names and the formula itself are excluded; output is sorted unique, one per line.
+# Never fails when the API URL is unavailable/404 (falls back to DSL-extracted deps only).
+# Usage: resolve_runtime_deps <formula_name> <rb_file> <upstream_api_base> [tap_name]
+resolve_runtime_deps() {
+  local formula_name="$1"
+  local rb_file="$2"
+  local upstream_api_base="${3:-}"
+  local tap_name="${4:-}"
+
+  local dsl_deps api_deps dep stripped
+  if [ -n "$tap_name" ]; then
+    dsl_deps=$(extract_formula_deps "$rb_file" --tap "$tap_name")
+  else
+    dsl_deps=$(extract_formula_deps "$rb_file")
+  fi
+
+  api_deps=""
+  if [ -n "$upstream_api_base" ] && is_valid_formula_name "$formula_name"; then
+    local api_json="" cache_file=""
+    if [ -n "${UPSTREAM_API_CACHE_DIR:-}" ] && [ -d "$UPSTREAM_API_CACHE_DIR" ]; then
+      cache_file="${UPSTREAM_API_CACHE_DIR}/${formula_name}.json"
+    fi
+    if [ -n "$cache_file" ] && [ -f "$cache_file" ]; then
+      api_json=$(cat "$cache_file" 2>/dev/null || true)
+    else
+      api_json=$(curl -sSfL --max-time 30 "${upstream_api_base}/${formula_name}.json" 2>/dev/null || true)
+      if [ -n "$cache_file" ] && [ -n "$api_json" ]; then
+        printf '%s' "$api_json" > "${cache_file}.tmp.$$" 2>/dev/null && mv -f "${cache_file}.tmp.$$" "$cache_file" 2>/dev/null || rm -f "${cache_file}.tmp.$$" 2>/dev/null || true
+      fi
+    fi
+    if [ -n "$api_json" ]; then
+      # Homebrew generates top-level .dependencies on ARM64 macOS; prefer Intel
+      # macOS variation lists when present so on_arm-only deps are excluded and
+      # on_intel-only deps are included.
+      api_deps=$(printf '%s' "$api_json" | jq -r '
+        (
+          .variations.tahoe.dependencies //
+          .variations.sequoia.dependencies //
+          .variations.sonoma.dependencies //
+          .variations.ventura.dependencies //
+          (
+            .variations // {}
+            | to_entries
+            | map(select(
+                (.key | startswith("arm64_") | not)
+                and (.key | contains("linux") | not)
+                and (.value.dependencies != null)
+              ))
+            | first
+            | .value.dependencies
+          ) //
+          .dependencies
+        )[]? // empty
+      ' 2>/dev/null || true)
+    fi
+  fi
+
+  {
+    if [ -n "$dsl_deps" ]; then
+      printf '%s\n' "$dsl_deps"
+    fi
+    if [ -n "$api_deps" ]; then
+      printf '%s\n' "$api_deps"
+    fi
+  } | while IFS= read -r dep; do
+    [ -n "$dep" ] || continue
+    stripped="$dep"
+    if [ -n "$tap_name" ] && [ "${stripped#${tap_name}/}" != "$stripped" ]; then
+      stripped="${stripped#${tap_name}/}"
+    fi
+    is_valid_formula_name "$stripped" || continue
+    [ "$stripped" != "$formula_name" ] || continue
+    printf '%s\n' "$stripped"
+  done | sort -u
 }
 
 # Download any Patches/ files referenced outside on_linux/on_arm/head/test blocks and comments.

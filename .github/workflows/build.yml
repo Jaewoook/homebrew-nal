@@ -19,6 +19,16 @@ on:
         required: false
         default: ''
         type: string
+      force_source_build:
+        description: 'Skip Fast-Path A/B binary mirroring and build formula from source'
+        required: false
+        default: false
+        type: boolean
+      skip_linkage_check:
+        description: 'Skip post-build brew linkage and /opt/homebrew contamination verification'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -31,6 +41,10 @@ jobs:
   detect:
     name: Detect Formulas and Casks
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
     outputs:
       formulas: ${{ steps.detect.outputs.formulas }}
       formula_count: ${{ steps.detect.outputs.formula_count }}
@@ -46,8 +60,8 @@ jobs:
       - name: Determine target formulas and casks
         id: detect
         env:
-          FORMULA_INPUT: ${{ github.event.inputs.formula }}
-          CASK_INPUT: ${{ github.event.inputs.casks }}
+          FORMULA_INPUT: ${{ inputs.formula }}
+          CASK_INPUT: ${{ inputs.casks }}
           EVENT_NAME: ${{ github.event_name }}
           EVENT_BEFORE: ${{ github.event.before }}
         run: bash scripts/detect_formulas.sh
@@ -57,6 +71,10 @@ jobs:
     needs: detect
     if: needs.detect.outputs.formula_count != '0' && needs.detect.outputs.formula_count != ''
     runs-on: self-hosted
+    timeout-minutes: 360
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: write
     strategy:
@@ -103,6 +121,10 @@ jobs:
           NONINTERACTIVE: '1'
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Explicit maintainer dispatch overrides; SKIP_LINKAGE_CHECK emits a ::warning:: annotation in build_bottle.sh.
+          FORCE_SOURCE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && inputs.force_source_build == true) && 'true' || 'false' }}
+          SKIP_LINKAGE_CHECK: ${{ (github.event_name == 'workflow_dispatch' && inputs.skip_linkage_check == true) && 'true' || 'false' }}
+          MIN_FREE_DISK_GB: '20'
         run: bash scripts/build_bottle.sh "$FORMULA_NAME"
 
       - name: Commit updated formula bottle block locally
@@ -121,7 +143,7 @@ jobs:
 
       - name: Upload Bottle file to GitHub Releases
         id: upload
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           files: "${{ matrix.formula }}-*.tar.gz"
           fail_on_unmatched_files: true
@@ -172,9 +194,15 @@ jobs:
 
   mirror-cask:
     name: Mirror Cask (${{ matrix.cask }})
+    # `needs: [detect, build]` serializes runner access; `!cancelled()` allows cask-only runs
+    # (when `build` is skipped) and keeps cask mirroring independent of unrelated formula failures.
     needs: [detect, build]
     if: ${{ !cancelled() && needs.detect.outputs.cask_count != '0' && needs.detect.outputs.cask_count != '' }}
     runs-on: self-hosted
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
     permissions:
       contents: write
     strategy:
@@ -221,7 +249,7 @@ jobs:
 
       - name: Upload Cask binary to GitHub Releases
         id: upload
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
           files: "${{ steps.mirror.outputs.cask_file }}"
           fail_on_unmatched_files: true

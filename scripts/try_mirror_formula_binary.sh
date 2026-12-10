@@ -231,13 +231,13 @@ else:
 
     section_re = re.compile(
         r'^(?:depends_on|uses_from_macos|keg_only|pour_bottle\?|link_overwrite|'
-        r'conflicts_with|deprecated!|disable!|deny_network_access!|'
+        r'conflicts_with|deprecate!|disable!|allow_network_access!|deny_network_access!|'
         r'on_macos|on_linux|on_intel|on_arm|on_system|'
-        r'resource|patch|service|caveats|def|test)\b'
+        r'resource|patch|service|caveats|def|test)(?=\s|\(|$)'
     )
     meta_end_re = re.compile(
         r'^(?:desc|homepage|url|mirror|sha256|version|revision|compatibility_version|'
-        r'version_scheme|license|head|livecheck|stable|option|no_autobump!)\b'
+        r'version_scheme|license|head|livecheck|stable|option|no_autobump!)(?=\s|\(|$)'
     )
 
     for idx, raw_line in enumerate(lines_raw):
@@ -399,7 +399,7 @@ cleanup_fast_b() {
   [ -n "${WORK_TMP:-}" ] && rm -rf "$WORK_TMP"
   if [ "${BOTTLE_PACKAGED:-false}" != "true" ]; then
     [ -n "${CELLAR_DIR:-}" ] && rm -rf "$CELLAR_DIR"
-    rm -f -- "${FORMULA_NAME}"--*.bottle.tar.gz "${FORMULA_NAME}"--*.bottle.json "${FORMULA_NAME}"-*.bottle.tar.gz
+    rm -f -- "${FORMULA_NAME}"--*.bottle*.tar.gz "${FORMULA_NAME}"--*.bottle.json "${FORMULA_NAME}"-*.bottle*.tar.gz
   fi
 }
 trap cleanup_fast_b EXIT

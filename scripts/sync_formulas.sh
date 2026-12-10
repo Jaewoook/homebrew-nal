@@ -349,27 +349,17 @@ resolve_arm64_fallback() {
 
   FALLBACK_FORMULA=""
   FALLBACK_SOURCE_URL=""
+  PARSED_UPSTREAM_VER=""
+  PARSED_UPSTREAM_REV=0
 
   echo "  [FALLBACK] Formula '$base_formula' requires :arm64 on macOS; searching for latest Intel-compatible version..."
-  local meta_json candidates candidate candidate_meta candidate_arm64 tmp_fallback
-  meta_json=$(curl -sSfL "${UPSTREAM_API_BASE}/${base_formula}.json" 2>/dev/null || true)
-  candidates=$(list_versioned_candidates "$base_formula" "$UPSTREAM_RAW_BASE" "$meta_json")
-  tmp_fallback=$(mktemp)
-
-  for candidate in $candidates; do
-    if ! FALLBACK_SOURCE_URL=$(fetch_upstream_formula "$candidate" "$UPSTREAM_RAW_BASE" "$tmp_fallback"); then
-      continue
-    fi
-    candidate_meta=$(extract_formula_meta "$tmp_fallback")
-    IFS='|' read -r PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV candidate_arm64 <<< "$candidate_meta"
-    if [[ "$candidate_arm64" != "true" ]]; then
-      FALLBACK_FORMULA="$candidate"
-      mv "$tmp_fallback" "$tmp_rb"
-      return 0
-    fi
-  done
-  rm -f "$tmp_fallback"
-  return 1
+  local fallback_result
+  if ! fallback_result=$(resolve_arm64_fallback_formula "$base_formula" "$UPSTREAM_RAW_BASE" "$UPSTREAM_API_BASE" "$tmp_rb"); then
+    return 1
+  fi
+  IFS='|' read -r FALLBACK_FORMULA FALLBACK_SOURCE_URL PARSED_UPSTREAM_VER PARSED_UPSTREAM_REV <<< "$fallback_result"
+  PARSED_UPSTREAM_REV=${PARSED_UPSTREAM_REV:-0}
+  return 0
 }
 
 # Auto-preserve previous major (or major.minor) version as <formula>@<prev_ver> on major bumps.

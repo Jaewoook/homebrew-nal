@@ -1,0 +1,136 @@
+# .github/workflows/maintain-runner.yml
+name: Maintain Self-Hosted Runner
+
+on:
+  schedule:
+    # Run weekly on Sundays at 03:00 UTC (12:00 KST)
+    - cron: '0 3 * * 0'
+  workflow_dispatch:
+    inputs:
+      upgrade_kegs:
+        description: 'Upgrade outdated Intel Homebrew formula kegs in /usr/local to prevent ABI/linkage drift'
+        required: false
+        type: boolean
+        default: true
+      cleanup:
+        description: 'Run brew autoremove and brew cleanup --prune=all -s on /usr/local'
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+# Share the exact bottle-build concurrency group with build.yml so runner
+# maintenance never races with an active formula/cask build.
+concurrency:
+  group: bottle-build
+  cancel-in-progress: false
+
+jobs:
+  maintain:
+    name: Maintain Runner
+    if: github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    env:
+      PATH: '/usr/local/bin:/usr/local/sbin:/usr/bin:/bin:/usr/sbin:/sbin'
+      NONINTERACTIVE: '1'
+      HOMEBREW_NO_ASK: '1'
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      HOMEBREW_NO_INSTALLED_DEPENDENTS_CHECK: '1'
+
+    steps:
+      - name: Verify Intel Homebrew (/usr/local)
+        run: |
+          BREW_BIN="${INTEL_BREW_BIN:-/usr/local/bin/brew}"
+          case "$BREW_BIN" in
+            *[[:space:]]*)
+              echo "::error::INTEL_BREW_BIN must not contain whitespace: $BREW_BIN"
+              exit 1
+              ;;
+          esac
+          if [ ! -x "$BREW_BIN" ]; then
+            echo "::error::Intel Homebrew ($BREW_BIN) not found on this runner."
+            exit 1
+          fi
+          WRAPPER=$(mktemp "${RUNNER_TEMP:-/tmp}/intel-brew.XXXXXX")
+          trap 'rm -f -- "$WRAPPER"' EXIT
+          {
+            echo '#!/bin/bash'
+            if [ "$(uname -m)" = "arm64" ] && command -v arch >/dev/null 2>&1; then
+              printf 'exec arch -x86_64 %q "$@"\n' "$BREW_BIN"
+            else
+              printf 'exec %q "$@"\n' "$BREW_BIN"
+            fi
+          } > "$WRAPPER"
+          chmod +x "$WRAPPER"
+          PREFIX=$("$WRAPPER" --prefix)
+          if [ "$PREFIX" != "/usr/local" ]; then
+            echo "::error::Expected Intel Homebrew prefix /usr/local, got: $PREFIX"
+            exit 1
+          fi
+          if [ -z "${GITHUB_ENV:-}" ]; then
+            echo "::error::GITHUB_ENV is not set; cannot export INTEL_BREW."
+            exit 1
+          fi
+          trap - EXIT
+          echo "INTEL_BREW=$WRAPPER" >> "$GITHUB_ENV"
+
+      - name: Update Intel Homebrew (/usr/local)
+        run: |
+          if [ -z "${INTEL_BREW:-}" ] || [ ! -x "${INTEL_BREW:-}" ]; then
+            echo "::error::Intel Homebrew wrapper was not initialized; cannot update."
+            exit 1
+          fi
+          env -u HOMEBREW_NO_AUTO_UPDATE "$INTEL_BREW" update
+          "$INTEL_BREW" --version
+
+      - name: Upgrade outdated Intel Homebrew formulas
+        if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.upgrade_kegs != false) }}
+        run: |
+          if [ -z "${INTEL_BREW:-}" ] || [ ! -x "${INTEL_BREW:-}" ]; then
+            echo "::warning::Skipping upgrade because Intel Homebrew wrapper was not initialized."
+            exit 0
+          fi
+          # A single unbottled/pinned formula must not abort the remaining cleanup steps.
+          "$INTEL_BREW" upgrade --formula || echo "::warning::brew upgrade --formula exited non-zero; some formulas may still be outdated"
+
+      - name: Autoremove and clean up Intel Homebrew caches
+        if: ${{ !cancelled() && (github.event_name != 'workflow_dispatch' || inputs.cleanup != false) }}
+        run: |
+          if [ -z "${INTEL_BREW:-}" ] || [ ! -x "${INTEL_BREW:-}" ]; then
+            echo "::warning::Skipping cleanup because Intel Homebrew wrapper was not initialized."
+            exit 0
+          fi
+          CACHE_DIR=$("$INTEL_BREW" --cache 2>/dev/null || true)
+          if [ -n "$CACHE_DIR" ] && [ -d "$CACHE_DIR" ]; then
+            du -sh "$CACHE_DIR" || echo "::warning::Could not measure cache size before cleanup: $CACHE_DIR"
+          fi
+          "$INTEL_BREW" autoremove --dry-run 2>/dev/null | sed 's/^/[autoremove] /' || true
+          "$INTEL_BREW" autoremove || echo "::warning::brew autoremove exited non-zero"
+          "$INTEL_BREW" cleanup --prune=all -s || echo "::warning::brew cleanup exited non-zero"
+          if [ -n "$CACHE_DIR" ] && [ -d "$CACHE_DIR" ]; then
+            du -sh "$CACHE_DIR" || echo "::warning::Could not measure cache size after cleanup: $CACHE_DIR"
+          fi
+
+      - name: Report runner health and disk space
+        if: always()
+        run: |
+          CELLAR_DIR="/usr/local"
+          if [ -n "${INTEL_BREW:-}" ] && [ -x "${INTEL_BREW:-}" ]; then
+            CELLAR_DIR=$("$INTEL_BREW" --cellar 2>/dev/null || echo "/usr/local")
+            [ -d "$CELLAR_DIR" ] || CELLAR_DIR="/usr/local"
+          fi
+          df -h "$CELLAR_DIR"
+          if [ -n "${INTEL_BREW:-}" ] && [ -x "${INTEL_BREW:-}" ]; then
+            "$INTEL_BREW" --version || echo "::warning::brew --version failed"
+            "$INTEL_BREW" outdated --verbose || echo "::warning::brew outdated failed; cannot report keg drift"
+          fi
+          rm -f -- "${INTEL_BREW:-}" 2>/dev/null || true
+          if [ -d "${RUNNER_TEMP:-}" ]; then
+            find "$RUNNER_TEMP" -maxdepth 1 -name 'intel-brew.*' -mmin +180 -delete 2>/dev/null || true
+          fi

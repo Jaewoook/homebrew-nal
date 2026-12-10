@@ -178,7 +178,50 @@ if command -v ruby >/dev/null 2>&1; then
   ' "$TMP_DIR" "$TMP_DIR/Formula/foo.rb"
 fi
 
-# 8. Missing option value should exit non-zero cleanly (not unbound variable)
+# 8. `=> :recommended` / `=> :optional` / `=> :no_linkage` runtime dependencies must be qualified,
+#    while `=> :build` stays unqualified (separate fixture so foo.rb assertions stay intact)
+cat <<'EOF' > "$TMP_DIR/Formula/optapp.rb"
+class Optapp < Formula
+  desc "Optional-dependency app"
+  depends_on "bar" => :recommended
+  depends_on "bar" => :optional
+  depends_on "bar" => :no_linkage
+  depends_on "bar" => [:recommended, :no_linkage]
+  depends_on "bar" => :build
+  depends_on "bar" => [:recommended, :test]
+end
+EOF
+
+bash "$QUALIFY_SCRIPT" --formula-dir "$TMP_DIR/Formula" --tap "jaewoook/nal" optapp
+OPTAPP_CONTENT=$(cat "$TMP_DIR/Formula/optapp.rb")
+
+if ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "jaewoook/nal/bar" => :recommended'; then
+  echo "Assertion failed: depends_on \"bar\" => :recommended was not qualified"
+  exit 1
+fi
+if ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "jaewoook/nal/bar" => :optional'; then
+  echo "Assertion failed: depends_on \"bar\" => :optional was not qualified"
+  exit 1
+fi
+if ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "jaewoook/nal/bar" => :no_linkage'; then
+  echo "Assertion failed: depends_on \"bar\" => :no_linkage was not qualified"
+  exit 1
+fi
+if ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "jaewoook/nal/bar" => [:recommended, :no_linkage]'; then
+  echo "Assertion failed: array-tagged runtime dep [:recommended, :no_linkage] was not qualified"
+  exit 1
+fi
+if [ "$(grep -cF 'depends_on "jaewoook/nal/bar"' "$TMP_DIR/Formula/optapp.rb")" -ne 4 ] || [ "$(grep -c 'depends_on ' "$TMP_DIR/Formula/optapp.rb")" -ne 6 ]; then
+  echo "Assertion failed: expected 4 qualified runtime deps out of 6 total depends_on lines in optapp.rb"
+  cat "$TMP_DIR/Formula/optapp.rb"
+  exit 1
+fi
+if ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "bar" => :build' || ! echo "$OPTAPP_CONTENT" | grep -Fq 'depends_on "bar" => [:recommended, :test]'; then
+  echo "Assertion failed: :build / :test dependencies were altered"
+  exit 1
+fi
+
+# 9. Missing option value should exit non-zero cleanly (not unbound variable)
 if bash "$QUALIFY_SCRIPT" --tap 2>/dev/null; then
   echo "Assertion failed: --tap without value should fail"
   exit 1

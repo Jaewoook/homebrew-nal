@@ -16,7 +16,8 @@ STATE_FILE=".formula-versions.json"
 UPSTREAM_BASE="${UPSTREAM_BASE:-https://raw.githubusercontent.com/Homebrew/homebrew-core/master}"
 UPSTREAM_API_BASE="${UPSTREAM_API_BASE:-https://formulae.brew.sh/api/formula}"
 TAP_NAME="jaewoook/nal"
-MAX_DEPTH=2
+MAX_DEPTH=0  # 0 = unlimited transitive depth (cycle detection via VISITED_FILE)
+MAX_VISITS="${MAX_VISITS:-500}"  # 0 = unlimited visit count; safety ceiling for deep graphs
 
 TARGETS=()
 
@@ -61,6 +62,15 @@ while [[ $# -gt 0 ]]; do
       MAX_DEPTH="$2"
       shift 2
       ;;
+    --max-visits)
+      [ $# -ge 2 ] || { echo "Error: $1 requires a value" >&2; exit 1; }
+      if [[ ! "$2" =~ ^[0-9]+$ ]]; then
+        echo "Error: --max-visits must be a non-negative integer (got '$2')" >&2
+        exit 1
+      fi
+      MAX_VISITS="$2"
+      shift 2
+      ;;
     -h|--help)
       cat <<EOF
 Usage: $(basename "$0") [options] formula1 [formula2 ...]
@@ -72,7 +82,8 @@ Options:
   --upstream-base URL     Base URL for upstream formulas
   --upstream-api-base URL Base URL for upstream formula JSON API
   --tap TAP_NAME          Tap name (default: jaewoook/nal)
-  --max-depth N           Maximum transitive dependency depth (default: 2)
+  --max-depth N           Maximum transitive dependency depth (default: 0 = unlimited)
+  --max-visits N          Maximum dependency nodes visited (default: 500; 0 = unlimited)
   -h, --help              Show this help message
 EOF
       exit 0
@@ -108,17 +119,26 @@ if [ ! -f "$STATE_FILE" ]; then
 fi
 
 extract_runtime_deps() {
-  extract_formula_deps "$1" --tap "$TAP_NAME"
+  resolve_runtime_deps "$1" "$2" "$UPSTREAM_API_BASE" "$TAP_NAME"
 }
 
 VISITED_FILE=$(mktemp)
-trap 'rm -f "$VISITED_FILE"' EXIT
+FALLBACK_MAP_FILE=$(mktemp)
+API_CACHE_DIR=$(mktemp -d)
+export UPSTREAM_API_CACHE_DIR="$API_CACHE_DIR"
+VISIT_COUNT=0
+VISITS_TRUNCATED=0
+trap 'rm -rf "$VISITED_FILE" "$FALLBACK_MAP_FILE" "$API_CACHE_DIR"' EXIT
 
 register_dependency() {
   local dep="$1"
   local current_depth="$2"
 
-  if [ "$current_depth" -gt "$MAX_DEPTH" ]; then
+  if [ "$VISITS_TRUNCATED" -eq 1 ]; then
+    return 0
+  fi
+
+  if [ "$MAX_DEPTH" -gt 0 ] && [ "$current_depth" -gt "$MAX_DEPTH" ]; then
     return 0
   fi
 
@@ -132,6 +152,16 @@ register_dependency() {
   if [ -n "$prev_depth" ] && [ "$prev_depth" -le "$current_depth" ]; then
     return 0
   fi
+
+  case "$MAX_VISITS" in
+    ''|*[!0-9]*) MAX_VISITS=500 ;;
+  esac
+  if [ "$MAX_VISITS" -gt 0 ] && [ "$VISIT_COUNT" -ge "$MAX_VISITS" ]; then
+    echo "  [WARN] Reached MAX_VISITS ($MAX_VISITS); stopping further dependency expansion at '$dep'." >&2
+    VISITS_TRUNCATED=1
+    return 0
+  fi
+  VISIT_COUNT=$((VISIT_COUNT + 1))
   if [ -n "$prev_depth" ]; then
     local tmp_vis
     tmp_vis=$(mktemp)
@@ -149,11 +179,73 @@ register_dependency() {
 
   if [ ! -f "$target_path" ]; then
     echo "  [DEP] Fetching missing dependency formula: $dep"
-    if fetch_upstream_formula "$dep" "$UPSTREAM_BASE" "$target_path" >/dev/null; then
+    local orig_dep="$dep"
+    local tmp_dep dep_meta dep_arm64 fallback_result fb_name
+    tmp_dep=$(mktemp)
+    if fetch_upstream_formula "$dep" "$UPSTREAM_BASE" "$tmp_dep" >/dev/null; then
       is_new=1
     else
       echo "  [WARN] Could not fetch formula for dependency '$dep' from upstream!" >&2
+      rm -f "$tmp_dep"
       return 0
+    fi
+
+    # Inspect the downloaded formula BEFORE writing it into the tap: never commit
+    # an unbuildable :arm64-only formula, fall back to Intel-compatible @<ver> siblings.
+    dep_meta=$(extract_formula_meta "$tmp_dep")
+    IFS='|' read -r _ _ dep_arm64 <<< "$dep_meta"
+    if [ "$dep_arm64" = "true" ]; then
+      if [[ "$dep" == *"@"* ]]; then
+        echo "  [SKIP] Dependency '$dep' requires :arm64 architecture on macOS and does not support x86_64." >&2
+        rm -f "$tmp_dep"
+        return 0
+      fi
+      echo "  [FALLBACK] Dependency '$dep' requires :arm64 on macOS; searching for latest Intel-compatible version..."
+      if fallback_result=$(resolve_arm64_fallback_formula "$dep" "$UPSTREAM_BASE" "$UPSTREAM_API_BASE" "$tmp_dep"); then
+        IFS='|' read -r fb_name _ <<< "$fallback_result"
+        echo "  [FALLBACK] Selected latest Intel-compatible version: $fb_name"
+        local existing_fb
+        existing_fb=$(awk -v o="$orig_dep" '$1 == o { print $2; exit }' "$FALLBACK_MAP_FILE" 2>/dev/null || true)
+        if [ -z "$existing_fb" ]; then
+          printf '%s %s\n' "$orig_dep" "$fb_name" >> "$FALLBACK_MAP_FILE"
+        elif [ "$existing_fb" != "$fb_name" ]; then
+          echo "  [WARN] Conflicting fallback mapping for '$orig_dep': keeping '$existing_fb' (ignoring '$fb_name')." >&2
+          fb_name="$existing_fb"
+        fi
+        dep="$fb_name"
+        target_path="${FORMULA_DIR}/${dep}.rb"
+        local fb_prev_depth
+        fb_prev_depth=$(awk -v d="$dep" '$1 == d { print $2; exit }' "$VISITED_FILE" 2>/dev/null || true)
+        if [ -n "$fb_prev_depth" ] && [ "$fb_prev_depth" -le "$current_depth" ]; then
+          rm -f "$tmp_dep"
+          return 0
+        fi
+        if [ -f "$target_path" ]; then
+          rm -f "$tmp_dep"
+          is_new=0
+        fi
+        if [ -n "$fb_prev_depth" ]; then
+          local fb_tmp_vis
+          fb_tmp_vis=$(mktemp)
+          if awk -v d="$dep" '$1 != d { print }' "$VISITED_FILE" > "$fb_tmp_vis"; then
+            mv "$fb_tmp_vis" "$VISITED_FILE"
+          else
+            rm -f "$fb_tmp_vis" "$tmp_dep"
+            return 1
+          fi
+        fi
+        echo "$dep $current_depth" >> "$VISITED_FILE"
+      else
+        echo "  [SKIP] Dependency '$dep' and its versioned variants do not support x86_64 (:arm64 only)." >&2
+        rm -f "$tmp_dep"
+        return 0
+      fi
+    fi
+
+    if [ "$is_new" -eq 1 ]; then
+      atomic_write_file "$tmp_dep" "$target_path"
+    else
+      rm -f "$tmp_dep"
     fi
   fi
 
@@ -204,7 +296,7 @@ register_dependency() {
 
   # Recursively process runtime dependencies of this dependency
   local subdeps
-  subdeps=$(extract_runtime_deps "$target_path")
+  subdeps=$(extract_runtime_deps "$dep" "$target_path")
   for subdep in $subdeps; do
     [ -n "$subdep" ] || continue
     [ "$subdep" != "$dep" ] || continue
@@ -226,13 +318,84 @@ for target in "${TARGETS[@]}"; do
   fi
 
   echo "Checking dependencies of $target..."
-  direct_deps=$(extract_runtime_deps "$target_rb")
+  VISIT_COUNT=0
+  VISITS_TRUNCATED=0
+  direct_deps=$(extract_runtime_deps "$target" "$target_rb")
   for dep in $direct_deps; do
     [ -n "$dep" ] || continue
     [ "$dep" != "$target" ] || continue
     register_dependency "$dep" 1
   done
 done
+
+# Remap runtime depends_on references for any :arm64-only dependency that fell back
+# to an Intel-compatible @<ver> sibling so dependents resolve to the tap fallback.
+if [ -s "$FALLBACK_MAP_FILE" ]; then
+  PYTHONPATH="${SCRIPT_DIR}/lib${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$FORMULA_DIR" "$TAP_NAME" "$FALLBACK_MAP_FILE" <<'PY'
+import os, re, sys
+from ruby_dsl import find_heredoc_delimiter, strip_quotes_and_comments
+
+formula_dir, tap_name, map_file = sys.argv[1:4]
+mapping = {}
+with open(map_file, "r", encoding="utf-8") as f:
+    for line in f:
+        parts = line.strip().split()
+        if len(parts) == 2:
+            mapping[parts[0]] = parts[1]
+
+if not mapping:
+    sys.exit(0)
+
+skip_block_start_re = re.compile(r'^(\s*)(?:on_(?:linux|arm)|head|test)\s+do\b')
+build_or_test_re = re.compile(r'=>.*:(build|test)\b')
+dep_re = re.compile(r'^(\s*depends_on\s+")(?:' + re.escape(tap_name) + r'/)?([^"/]+)(".*)$')
+
+for fname in sorted(os.listdir(formula_dir)):
+    if not fname.endswith(".rb"):
+        continue
+    filepath = os.path.join(formula_dir, fname)
+    with open(filepath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+    out_lines = []
+    skip_indent = None
+    heredoc_end = None
+    changed = False
+    for line in lines:
+        stripped = line.strip()
+        if heredoc_end is not None:
+            if stripped == heredoc_end:
+                heredoc_end = None
+            out_lines.append(line)
+            continue
+        if stripped and not stripped.startswith("#"):
+            hd = find_heredoc_delimiter(line)
+            if hd is not None:
+                heredoc_end = hd
+        if skip_indent is None:
+            m_skip = skip_block_start_re.match(line)
+            if m_skip and not re.search(r'\bend\s*$', stripped):
+                skip_indent = m_skip.group(1)
+        else:
+            if re.match(r'^' + re.escape(skip_indent) + r'end\b', line):
+                skip_indent = None
+        code_only = strip_quotes_and_comments(line)
+        if skip_indent is None and not build_or_test_re.search(code_only):
+            m = dep_re.match(line)
+            if m and m.group(2) in mapping:
+                orig_name = m.group(2)
+                fb_name = mapping[orig_name]
+                line = m.group(1) + fb_name + m.group(3) + ('\n' if line.endswith('\n') else '')
+                changed = True
+                print(f"  [FALLBACK] Remapped runtime dependency '{orig_name}' -> '{fb_name}' in {fname}")
+        out_lines.append(line)
+    if changed:
+        tmp_path = filepath + ".nal.tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
+            f.writelines(out_lines)
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, filepath)
+PY
+fi
 
 # Run qualify_dependencies script to update depends_on references
 QUALIFY_SCRIPT="${SCRIPT_DIR}/qualify_dependencies.sh"

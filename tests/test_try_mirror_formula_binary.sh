@@ -429,6 +429,139 @@ stable_end = txt.index("  end", txt.index("stable do"))
 assert stable_end < txt.index("bottle do") < txt.index("keg_only"), f"bottle do inserted inside stable do:\n{txt}"
 PY
 
+# 6c. Fast-Path A inserts bottle block before deprecate!, allow_network_access!, and bare deny_network_access!
+cat <<'EOF' > "$FP_A_DIR/Formula/net_access.rb"
+class NetAccess < Formula
+  desc "Formula with deprecate! and no bottle block"
+  homepage "https://example.com"
+  url "https://example.com/net_access-1.0.0.tar.gz"
+  sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+
+  deprecate! date: "2030-01-01", because: :unmaintained
+
+  def install
+    bin.install "net_access"
+  end
+end
+EOF
+
+cat <<'EOF' > "$FP_A_DIR/Formula/allow_net.rb"
+class AllowNet < Formula
+  desc "Formula with allow_network_access! as first section keyword"
+  homepage "https://example.com"
+  url "https://example.com/allow_net-1.0.0.tar.gz"
+  sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+
+  allow_network_access! :test
+
+  def install
+    bin.install "allow_net"
+  end
+end
+EOF
+
+cat <<'EOF' > "$FP_A_DIR/Formula/deny_net.rb"
+class DenyNet < Formula
+  desc "Formula with bare deny_network_access! as first section keyword"
+  homepage "https://example.com"
+  url "https://example.com/deny_net-1.0.0.tar.gz"
+  sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+
+  deny_network_access!
+
+  def install
+    bin.install "deny_net"
+  end
+end
+EOF
+
+cat <<'EOF' > "$FP_A_DIR/Formula/disable_kw.rb"
+class DisableKw < Formula
+  desc "Formula with disable! as first section keyword"
+  homepage "https://example.com"
+  url "https://example.com/disable_kw-1.0.0.tar.gz"
+  sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+
+  disable! date: "2030-01-01", because: :unmaintained
+
+  def install
+    bin.install "disable_kw"
+  end
+end
+EOF
+
+cat <<'EOF' > "$FP_A_DIR/Formula/meta_only.rb"
+class MetaOnly < Formula
+  desc "Formula with metadata only"
+  homepage "https://example.com"
+  url "https://example.com/meta_only-1.0.0.tar.gz"
+  sha256 "1111111111111111111111111111111111111111111111111111111111111111"
+end
+EOF
+
+for f_kw in net_access allow_net deny_net disable_kw meta_only; do
+  cat <<JSON > "$FP_A_DIR/api/formula/${f_kw}.json"
+{
+  "name": "${f_kw}",
+  "versions": { "stable": "1.0.0" },
+  "revision": 0,
+  "bottle": {
+    "stable": {
+      "rebuild": 0,
+      "files": {
+        "sequoia": {
+          "url": "file://${FP_A_DIR}/blobs/sample.tar.gz",
+          "sha256": "${SAMPLE_SHA}"
+        }
+      }
+    }
+  }
+}
+JSON
+  (
+    cd "$FP_A_DIR"
+    MOCK_HOST_TAG="sequoia" UPSTREAM_API_BASE="file://${FP_A_DIR}/api" \
+      bash "$MIRROR_HELPER" "$f_kw" "1.0.0"
+  )
+  if [ ! -f "$FP_A_DIR/${f_kw}-1.0.0.sequoia.bottle.tar.gz" ]; then
+    echo "Assertion failed: expected mirrored bottle archive for ${f_kw}"
+    exit 1
+  fi
+  if command -v ruby >/dev/null 2>&1; then
+    if ! ruby -c "$FP_A_DIR/Formula/${f_kw}.rb" >/dev/null; then
+      echo "Assertion failed: ${f_kw}.rb has invalid Ruby syntax after bottle do insertion"
+      cat "$FP_A_DIR/Formula/${f_kw}.rb"
+      exit 1
+    fi
+  else
+    echo "NOTE: ruby not available; skipping syntax check for ${f_kw}.rb"
+  fi
+done
+
+python3 - "$SAMPLE_SHA" "$FP_A_DIR/Formula/net_access.rb" "$FP_A_DIR/Formula/allow_net.rb" "$FP_A_DIR/Formula/deny_net.rb" "$FP_A_DIR/Formula/disable_kw.rb" "$FP_A_DIR/Formula/meta_only.rb" <<'PY'
+import os, re, sys
+sample_sha = sys.argv[1]
+pairs = {
+    "net_access": "deprecate!",
+    "allow_net": "allow_network_access!",
+    "deny_net": "deny_network_access!",
+    "disable_kw": "disable!",
+    "meta_only": "end",
+}
+for path in sys.argv[2:]:
+    stem = os.path.basename(path)[:-3]
+    keyword = pairs[stem]
+    txt = open(path, encoding="utf-8").read()
+    m_bottle = re.search(r"^[ \t]*bottle\s+do\b", txt, re.M)
+    if stem == "meta_only":
+        m_kw = re.search(r"^end$", txt, re.M)
+    else:
+        m_kw = re.search(r"^[ \t]*" + re.escape(keyword), txt, re.M)
+    assert m_bottle and m_kw and m_bottle.start() < m_kw.start(), f"bottle do should precede {keyword} in {path}:\n{txt}"
+    expected_root = f'root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/{stem}.1.0.0"'
+    assert expected_root in txt and sample_sha in txt, f"unexpected bottle block content in {path}:\n{txt}"
+PY
+
 # 7. Non-dry-run Fast-Path B with real x86_64 Mach-O binary (single binary accepted, dylib rejected)
 if command -v clang >/dev/null 2>&1; then
   FP_B_DIR="$TMP_DIR/fp_b"

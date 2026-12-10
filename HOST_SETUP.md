@@ -8,7 +8,7 @@ This guide covers everything required to set up, operate, and maintain the self-
 
 ### System & Hardware Requirements
 - **Operating System**: macOS 15 (Sequoia) running on native Intel hardware (`x86_64`) or Apple Silicon using Rosetta 2 (`arch -x86_64`).
-- **Disk Space**: At least **20 GB of free disk space** for intermediate build objects when compiling large packages (e.g. LLVM, GCC, Node).
+- **Disk Space**: At least **20 GB of free disk space** — enforced at build time by the `MIN_FREE_DISK_GB=20` preflight in `scripts/build_bottle.sh` (wired up in `build.yml`) — for intermediate build objects when compiling large packages (e.g. LLVM, GCC, Node). **40–80+ GB is recommended** for heavy builds such as LLVM, GCC, Rust, and Qt. Note that GitHub Releases hard-limits individual assets at **2 GiB**; oversized bottles are rejected by the `MAX_BOTTLE_SIZE_BYTES` guard in `scripts/lib/bottle_helpers.sh`.
 - **Homebrew Prefix**: Intel Homebrew must be installed under the standard `/usr/local` prefix. On Apple Silicon runners that also have `/opt/homebrew` (`arm64`), `scripts/restore_host_state.sh` automatically preserves and restores `/opt/homebrew` package state around every Intel formula build or Cask mirror job.
 - **Required Host CLI Tools**: `jq`, `python3`, `git`, `curl`, and the GitHub CLI (`gh`, used by `scripts/try_mirror_formula_binary.sh` Fast-Path B and `build.yml` release checks/publishing). Because `scripts/build_bottle.sh` resets `PATH` to standard Intel system locations (`/usr/local/bin:...`), ensure Homebrew-installed `jq` and `gh` are available under `/usr/local/bin`. Note that GitHub Actions workflows pass `GITHUB_TOKEN`/`GH_TOKEN` automatically.
 
@@ -61,6 +61,15 @@ GitHub Actions blocks git pushes made by the default `GITHUB_TOKEN` from trigger
 ### Security & Account Isolation
 - **Dedicated Standard User**: Run the GitHub Actions runner under a dedicated, non-administrator macOS user account (without passwordless `sudo` privileges) that owns `/usr/local`.
 - **No Untrusted PR Triggers**: Never add `pull_request` or `pull_request_target` triggers to workflows targeting `self-hosted` runners (`build.yml`), as external pull requests would otherwise execute arbitrary code on the build host.
+
+### Multi-macOS Intel Bottle Coverage
+A single Intel runner can serve multiple macOS generations: building bottles on the **oldest target Intel macOS version** allows newer macOS versions to pour those bottles automatically (Homebrew accepts bottles built on older systems). If you instead build per-OS-version bottles, combine them into one bottle block with `brew bottle --merge --keep-old` rather than overwriting existing per-generation entries.
+
+### Automated Runner Maintenance (`maintain-runner.yml`)
+[`.github/workflows/maintain-runner.yml`](.github/workflows/maintain-runner.yml) keeps the Intel Homebrew installation healthy so builds do not drift against stale kegs:
+- **Weekly schedule** (Sundays 03:00 UTC, gated to `refs/heads/main`): verifies Intel Homebrew resolves to prefix `/usr/local`, runs `brew update`, `brew upgrade --formula`, `brew autoremove`, and `brew cleanup --prune=all -s` (logging cache size before/after and still running cleanup even if update/upgrade fails), and always reports `df -h` on the Cellar volume, `brew --version`, and `brew outdated --verbose`. A single unbottled/pinned formula failing `brew upgrade` only emits a warning instead of aborting cleanup.
+- **Serialized with builds**: the workflow shares the exact `bottle-build` concurrency group with `build.yml` (`cancel-in-progress: false`), so maintenance never races an active formula/cask build for `/usr/local/Homebrew` or formula kegs.
+- **On-demand**: `workflow_dispatch` accepts `upgrade_kegs` and `cleanup` boolean toggles (both default `true`) to run just the update step or a subset of maintenance actions.
 
 ### Runner Service & Daemon Management
 To keep the runner daemon running reliably as a launchd service:
