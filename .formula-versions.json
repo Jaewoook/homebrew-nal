@@ -1,9 +1,9 @@
 {
   "llvm": {
-    "version": "23.1.4",
+    "version": "23.1.6",
     "revision": 0,
-    "sha256": "0c4a5f980542a997d3f3b2d46c61334fdf72e26ac9ffa47d2e077900e9d4f08d",
-    "last_updated": "2026-10-23T13:45:12Z",
+    "sha256": "d3d192419933942e6b10dfa77d60eee0982619a0f46333ea6d514304eb1886fc",
+    "last_updated": "2026-12-02T14:43:35Z",
     "is_dependency": true
   },
   "gcc": {
@@ -371,5 +371,11 @@
     "revision": 0,
     "sha256": "ded1879b0b1569edb2fadce5c8717199fab437eda33fd569bf4c40acaab6a70c",
     "last_updated": "2026-11-20T16:27:02Z"
+  },
+  "caddy": {
+    "version": "2.11.9",
+    "revision": 0,
+    "sha256": "3e14ddb580fc62827917723570407b4702ff20a98d1d4721cd4f93069396380e",
+    "last_updated": "2026-12-07T18:21:23Z"
   }
 }
