@@ -75,6 +75,12 @@ class Lame < Formula
     regex(%r{url=.*?/lame[._-]v?(\d+(?:\.\d+)+)\.t}i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/lame.4.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "6956405782990531f57d985e3eb251fd7d5979655c5d01c24ee4ef2490d93624"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/mpg123"
 
