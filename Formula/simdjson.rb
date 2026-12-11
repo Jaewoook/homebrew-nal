@@ -7,6 +7,12 @@ class Simdjson < Formula
   compatibility_version 5
   head "https://github.com/simdjson/simdjson.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/simdjson.5.4.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "53a5bdc3dc6b6b1aff1a50610f5d4d02b531722458b2a28cf16ff8cbdd65b88e"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
