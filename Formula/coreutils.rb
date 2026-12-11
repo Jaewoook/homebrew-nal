@@ -72,6 +72,12 @@ class Coreutils < Formula
   revision 1
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/coreutils.9.12_1"
+    rebuild 1
+    sha256 sequoia: "b490ed5a686c5e1d3c0a3ff2eee1080e079fad5b364c4b074336f7c5b0360e00"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/coreutils.git", branch: "master"
 
