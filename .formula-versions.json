@@ -277,10 +277,10 @@
     "is_dependency": true
   },
   "z3": {
-    "version": "5.3.1",
+    "version": "5.5.0",
     "revision": 0,
-    "sha256": "7fa080c800e9dc84fb382a5185714d569cca941e0fdf31a13e01fa6d31d1beae",
-    "last_updated": "2026-10-23T13:45:13Z",
+    "sha256": "d78bda910c5e95ab10d0c8f7a46e0f43ee0567993fc43f3eba56782de668eabd",
+    "last_updated": "2026-12-11T00:28:31Z",
     "is_dependency": true
   },
   "deno": {

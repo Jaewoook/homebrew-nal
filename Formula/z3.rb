@@ -1,22 +1,16 @@
 class Z3 < Formula
   desc "High-performance theorem prover"
   homepage "https://github.com/Z3Prover/z3"
-  url "https://github.com/Z3Prover/z3/archive/refs/tags/z3-5.3.1.tar.gz"
-  sha256 "c007089dd8d92298d2a7d14105b14e8dddfbb540062ce471c3111e0741edd8da"
+  url "https://github.com/Z3Prover/z3/archive/refs/tags/z3-5.5.0.tar.gz"
+  sha256 "9de78863789c12a2ff50e6498634aee51590b022593cddbf03c5b645c53c9ff2"
   license "MIT"
-  compatibility_version 5
+  compatibility_version 7
   head "https://github.com/Z3Prover/z3.git", branch: "master"
 
   livecheck do
     url :stable
     regex(/z3[._-]v?(\d+(?:\.\d+)+)/i)
     strategy :github_latest
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/z3.5.3.1"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "b487ec573f1abfcc2b1a96ee90aedaa08a164fff5b3ea6289383fb01c4f0b5b6"
   end
 
   depends_on "cmake" => :build
