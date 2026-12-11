@@ -71,6 +71,12 @@ class Nettle < Formula
   license any_of: ["GPL-2.0-or-later", "LGPL-3.0-or-later"]
   compatibility_version 2
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/nettle.4.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "48f86ed1a8e4b0f6be0a2086eceabdb6894949d6e886452f77b06e252f16803e"
+  end
+
   depends_on "jaewoook/nal/gmp"
 
   uses_from_macos "m4" => :build
