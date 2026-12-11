@@ -82,6 +82,12 @@ class Fontconfig < Formula
     regex(/v?(\d+\.\d+\.(?:\d|[0-8]\d+))/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/fontconfig.2.18.4"
+    rebuild 1
+    sha256 sequoia: "17499e92d33c6cb38d6e7eaa756cfa8ffacb3a012601c9937bd12ee71b1f8d25"
+  end
+
   depends_on "gettext" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
