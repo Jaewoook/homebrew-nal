@@ -11,6 +11,11 @@ class Lzo < Formula
     regex(/href=.*?lzo[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/lzo.2.10"
+    sha256 cellar: :any, sonoma: "11b8557744feb28974cb4caa92a16a89f3ead77468778cc17c2f349502df495e"
+  end
+
   deny_network_access!
 
   def install
