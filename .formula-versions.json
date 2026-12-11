@@ -144,10 +144,10 @@
     "is_dependency": true
   },
   "simdutf": {
-    "version": "9.3.2",
+    "version": "9.5.1",
     "revision": 0,
-    "sha256": "d7f523c530ecf6a5191fbc7ae213d519db70fefe16ea129f28142f1aca72c2be",
-    "last_updated": "2026-10-23T05:12:14Z",
+    "sha256": "c76cd48e71a107d654acf28b604159e4aa8b475bb7d80964619f7a72d94ae6bc",
+    "last_updated": "2026-12-11T00:28:28Z",
     "is_dependency": true
   },
   "brotli": {
