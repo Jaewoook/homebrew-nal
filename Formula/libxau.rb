@@ -70,6 +70,12 @@ class Libxau < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libxau.1.0.12"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "3c6f2e832c55fabc2f94f412b8bf303ed31b753943484f992e62eb56931e60c1"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "jaewoook/nal/xorgproto"
