@@ -13,6 +13,12 @@ class Sdl3 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/sdl3.3.4.22"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "0a3fa44d4d6ba0465083a68dfb0b7b4cb89ca20eaabc721e01827c1c54e6b991"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
 
