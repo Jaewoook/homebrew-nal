@@ -76,6 +76,12 @@ class Libevent < Formula
     regex(/libevent[._-]v?(\d+(?:\.\d+)+)-stable/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libevent.2.1.13_1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "0322b02bc2ef54814fb14e8b515fd0ea6e1864f3ebc0ff6a6154490882ed5555"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/openssl@4"
 
