@@ -1,9 +1,9 @@
 {
   "llvm": {
-    "version": "23.1.6",
-    "revision": 0,
-    "sha256": "d3d192419933942e6b10dfa77d60eee0982619a0f46333ea6d514304eb1886fc",
-    "last_updated": "2026-12-02T14:43:35Z",
+    "version": "23.1.7",
+    "revision": 1,
+    "sha256": "8d441cc2b87521ed29c1b42c17161a150cfe62e516a416f8c54d1b2f1f0e37c3",
+    "last_updated": "2026-12-11T00:28:22Z",
     "is_dependency": true
   },
   "gcc": {
