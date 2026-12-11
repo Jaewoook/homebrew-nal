@@ -77,6 +77,12 @@ class Libgit2 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libgit2.1.9.7_3"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "d33988ac315e01adbfaf90ba572e76b49b8931376e19ae3878a373e15d0820f1"
+  end
+
   depends_on "cmake" => :build
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/libssh2"
