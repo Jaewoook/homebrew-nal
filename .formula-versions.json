@@ -284,10 +284,10 @@
     "is_dependency": true
   },
   "deno": {
-    "version": "2.9.8",
+    "version": "2.9.9",
     "revision": 0,
-    "sha256": "bd807084794cc89ef75696bef58f6b6cb6519a6ed9c1f2a78163bf3b7c331035",
-    "last_updated": "2026-10-23T18:58:20Z"
+    "sha256": "af9314722e7d916d0cdc31af24e4177c27b55d52ef7c26304e8855fd487094c1",
+    "last_updated": "2026-12-11T00:28:10Z"
   },
   "little-cms2": {
     "version": "2.19.1",
