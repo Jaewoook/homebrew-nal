@@ -80,6 +80,12 @@ class Glib < Formula
     regex(/glib[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/glib.2.90.2"
+    rebuild 1
+    sha256 sequoia: "66b913b222252046c5e96468e15be49396d738bb223a4fa9f05061327bdd807a"
+  end
+
   depends_on "bison" => :build # for gobject-introspection
   depends_on "gettext" => :build
   depends_on "meson" => :build
