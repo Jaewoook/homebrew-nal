@@ -377,5 +377,334 @@
     "revision": 0,
     "sha256": "3e14ddb580fc62827917723570407b4702ff20a98d1d4721cd4f93069396380e",
     "last_updated": "2026-12-07T18:21:23Z"
+  },
+  "gmp": {
+    "version": "6.3.0",
+    "revision": 0,
+    "sha256": "f7d3d1f96b19cc1658223fb696b8b61247a880cff5177d4d43dfe350b3871bc6",
+    "last_updated": "2026-12-11T00:28:33Z",
+    "is_dependency": true
+  },
+  "webp": {
+    "version": "1.6.0",
+    "revision": 0,
+    "sha256": "34110fc2ee69a3769f4a25b1fcb4836f3cefc88b0e16a615236223facfb1697d",
+    "last_updated": "2026-12-11T00:28:34Z",
+    "is_dependency": true
+  },
+  "dav1d": {
+    "version": "1.5.5",
+    "revision": 0,
+    "sha256": "4cda8b2cd3053765f56b1823037b6783c8b5ba41d1b00f463753216cd0f4db22",
+    "last_updated": "2026-12-11T00:28:35Z",
+    "is_dependency": true
+  },
+  "lame": {
+    "version": "4.1",
+    "revision": 0,
+    "sha256": "1de34a8ea09df9849dbd275762e726fee1648777f9349666aa22fd72cfcf2407",
+    "last_updated": "2026-12-11T00:28:35Z",
+    "is_dependency": true
+  },
+  "mpg123": {
+    "version": "1.34.1",
+    "revision": 0,
+    "sha256": "bd5d179d048b6c8a1ae35881e3428c03cdce02a713a58888a4421f95311a0c9f",
+    "last_updated": "2026-12-11T00:28:35Z",
+    "is_dependency": true
+  },
+  "libvmaf": {
+    "version": "3.2.1",
+    "revision": 0,
+    "sha256": "6f2806021c81b343ac71e45f864c287381cb7402b3e908b61b849e29c7eff8d9",
+    "last_updated": "2026-12-11T00:28:36Z",
+    "is_dependency": true
+  },
+  "libvpx": {
+    "version": "1.17.0",
+    "revision": 0,
+    "sha256": "ba588d5d2b2751a239a4d2d122d1c62ff47fa8aea89dddca6914e55c402b9ad4",
+    "last_updated": "2026-12-11T00:28:36Z",
+    "is_dependency": true
+  },
+  "opus": {
+    "version": "1.6.1",
+    "revision": 0,
+    "sha256": "1ed85f9a94817518f28e949901cecce914f5a299c8b0a689855dc59da5057e4e",
+    "last_updated": "2026-12-11T00:28:36Z",
+    "is_dependency": true
+  },
+  "sdl2-compat": {
+    "version": "2.32.74",
+    "revision": 0,
+    "sha256": "f56f32cc4c62b712c83499a2e99e9ff4e9333ad40349799868d14082d16b9faf",
+    "last_updated": "2026-12-11T00:28:37Z",
+    "is_dependency": true
+  },
+  "sdl3": {
+    "version": "3.4.22",
+    "revision": 0,
+    "sha256": "a1f28d44cfa8b3f72adf00d06e29782fa88dafe6479b524a44b2875a047a01ae",
+    "last_updated": "2026-12-11T00:28:37Z",
+    "is_dependency": true
+  },
+  "svt-av1": {
+    "version": "4.3.0",
+    "revision": 0,
+    "sha256": "b2257e616925a4cfb29a9862a64b1a2632904e965469f3802e12d0e0c335a6ad",
+    "last_updated": "2026-12-11T00:28:37Z",
+    "is_dependency": true
+  },
+  "x264": {
+    "version": "r3222",
+    "revision": 0,
+    "sha256": "b4c4aec06b4742ac12b7904759a257892ad3f12c8c06303de2a72cc9fc7fd7ab",
+    "last_updated": "2026-12-11T00:28:38Z",
+    "is_dependency": true
+  },
+  "x265": {
+    "version": "4.3",
+    "revision": 0,
+    "sha256": "364970ccc64b5f0d6ee7010e05b07ba5fc94ea26e362146d45cdc6b5e916e9ca",
+    "last_updated": "2026-12-11T00:28:38Z",
+    "is_dependency": true
+  },
+  "mpfr": {
+    "version": "4.2.2",
+    "revision": 0,
+    "sha256": "8906d91a69dc7a2514a3fcbc87ab993ae3913b3e599354267381cfd861409520",
+    "last_updated": "2026-12-11T00:28:38Z",
+    "is_dependency": true
+  },
+  "python@3.15": {
+    "version": "3.15.3",
+    "revision": 0,
+    "sha256": "78ada5bbeda5f2b375e20d3d7219269dda562c342b7e590e00a7a47dff243dd0",
+    "last_updated": "2026-12-11T00:28:39Z",
+    "is_dependency": true
+  },
+  "mpdecimal": {
+    "version": "4.0.1",
+    "revision": 0,
+    "sha256": "0cf22ce0dbe07dec382d39cc6ea186be825dc571a8c065ac718d77cfcad91971",
+    "last_updated": "2026-12-11T00:28:39Z",
+    "is_dependency": true
+  },
+  "gettext": {
+    "version": "1.0",
+    "revision": 0,
+    "sha256": "74dbc9cbf1c427c148b5d5247adfb43957b5d02be20a4e1d162aa903f0dd614e",
+    "last_updated": "2026-12-11T00:28:40Z",
+    "is_dependency": true
+  },
+  "json-c": {
+    "version": "0.19",
+    "revision": 0,
+    "sha256": "5bd71a4186486764c33d574542b0b09d4833fe08338c0d02b2833ea2248464d6",
+    "last_updated": "2026-12-11T00:28:40Z",
+    "is_dependency": true
+  },
+  "libunistring": {
+    "version": "1.5",
+    "revision": 0,
+    "sha256": "5a0ff014063865e7acebbe3b0e1e5b4434773b8124975898e235e78440279d6d",
+    "last_updated": "2026-12-11T00:28:41Z",
+    "is_dependency": true
+  },
+  "pcre2": {
+    "version": "10.49",
+    "revision": 0,
+    "sha256": "94c19a0d869da4990a8f3f371e37c986ad72124d2d94032e061c4a9019f9e174",
+    "last_updated": "2026-12-11T00:28:41Z",
+    "is_dependency": true
+  },
+  "libidn2": {
+    "version": "2.3.8",
+    "revision": 0,
+    "sha256": "479337d4b67addc51b910c0b76a3bee1b83038d0e183b7eb5177d919adf958af",
+    "last_updated": "2026-12-11T00:28:42Z",
+    "is_dependency": true
+  },
+  "libtasn1": {
+    "version": "4.21.0",
+    "revision": 0,
+    "sha256": "db7c1d0df62ec8bb9c1ba6015d130f3c0d14461a0f01fe6ef3a5659fb6ecee57",
+    "last_updated": "2026-12-11T00:28:42Z",
+    "is_dependency": true
+  },
+  "nettle": {
+    "version": "4.0",
+    "revision": 0,
+    "sha256": "26a072edaedbe6030e880c37482fc5617a9a08f5456749a6eaa490c9a1b5d874",
+    "last_updated": "2026-12-11T00:28:42Z",
+    "is_dependency": true
+  },
+  "p11-kit": {
+    "version": "0.26.6",
+    "revision": 0,
+    "sha256": "66d6a587103c3e9987ef33382f5f2b23e809b039eeff5479fa53da5220c3d056",
+    "last_updated": "2026-12-11T00:28:43Z",
+    "is_dependency": true
+  },
+  "libassuan": {
+    "version": "3.0.2",
+    "revision": 0,
+    "sha256": "b1e2cf34341a9098004b81f2fa3e2b658ab3b0f1ca0da62ca29ac85c8eb5449f",
+    "last_updated": "2026-12-11T00:28:43Z",
+    "is_dependency": true
+  },
+  "libgpg-error": {
+    "version": "1.62",
+    "revision": 0,
+    "sha256": "41c5761e14514af29a2707e185e5418a6c89ff7d352e0bc47d2fc3b28b13541d",
+    "last_updated": "2026-12-11T00:28:44Z",
+    "is_dependency": true
+  },
+  "libgcrypt": {
+    "version": "1.12.5",
+    "revision": 0,
+    "sha256": "72424874e02d5900092f288a3bf6fd719e8c05a8cec781306acd5cfcb89b9ae7",
+    "last_updated": "2026-12-11T00:28:44Z",
+    "is_dependency": true
+  },
+  "libksba": {
+    "version": "1.9.2",
+    "revision": 0,
+    "sha256": "069766f1f6ec50a6b859114f4d8128c7d011ea449c54909178b67804b15ca9a7",
+    "last_updated": "2026-12-11T00:28:45Z",
+    "is_dependency": true
+  },
+  "libusb": {
+    "version": "1.0.30",
+    "revision": 0,
+    "sha256": "6f3a635534dfe5714103dd061b61ce7f23720e3b3285f9099bc758f6bc92494b",
+    "last_updated": "2026-12-11T00:28:45Z",
+    "is_dependency": true
+  },
+  "npth": {
+    "version": "1.8",
+    "revision": 0,
+    "sha256": "f2628f660a80b65427fb1bbc059e8ef325500b2894a43ec0767b6a293408343e",
+    "last_updated": "2026-12-11T00:28:45Z",
+    "is_dependency": true
+  },
+  "fontconfig": {
+    "version": "2.18.4",
+    "revision": 0,
+    "sha256": "eeaa2c4247365c60b9a7d8f9e4334f5f718021f250f447117bb0e539f5f48d30",
+    "last_updated": "2026-12-11T00:28:46Z",
+    "is_dependency": true
+  },
+  "libx11": {
+    "version": "1.8.14",
+    "revision": 0,
+    "sha256": "981d2902e9761b397dcf6378f86a3afabc7c1fe89039fb71de93a42e5bd8c94e",
+    "last_updated": "2026-12-11T00:28:47Z",
+    "is_dependency": true
+  },
+  "libxcb": {
+    "version": "1.17.0",
+    "revision": 0,
+    "sha256": "bc5d45e853a4036ba131edcc4f99abe4501d2cb22aa42875ee1553af4d8adcc5",
+    "last_updated": "2026-12-11T00:28:48Z",
+    "is_dependency": true
+  },
+  "libxau": {
+    "version": "1.0.12",
+    "revision": 0,
+    "sha256": "210f446ee6e28e190e03c49d636487847e2a2ab95da2ec295ef6166a90f456f2",
+    "last_updated": "2026-12-11T00:28:48Z",
+    "is_dependency": true
+  },
+  "xorgproto": {
+    "version": "2026.1",
+    "revision": 0,
+    "sha256": "212b906e1c1deecac5fc3e8c6783047f9a4cdebed398d45de3fcb23aae9959de",
+    "last_updated": "2026-12-11T00:28:48Z",
+    "is_dependency": true
+  },
+  "libxdmcp": {
+    "version": "1.1.5",
+    "revision": 0,
+    "sha256": "2058164cd1e174e9bc30a00bbd6103da54ad844f1f64e4f1976eb4a80b7b44ae",
+    "last_updated": "2026-12-11T00:28:49Z",
+    "is_dependency": true
+  },
+  "libxext": {
+    "version": "1.3.7",
+    "revision": 0,
+    "sha256": "68d151810e47ed7f5f435c9017faa764de075425a7309abec1527413b7b360ac",
+    "last_updated": "2026-12-11T00:28:49Z",
+    "is_dependency": true
+  },
+  "libxrender": {
+    "version": "0.9.13",
+    "revision": 0,
+    "sha256": "7df7cfc0c8dc5e1cdf75d908c8dff0e6f4df14083c725f5e9b6c9f03f8d13c4d",
+    "last_updated": "2026-12-11T00:28:50Z",
+    "is_dependency": true
+  },
+  "lzo": {
+    "version": "2.10",
+    "revision": 0,
+    "sha256": "28d7122d7f85608afdfc87ab9281717e7fe61c485562c1ae4d8b7982d9af995e",
+    "last_updated": "2026-12-11T00:28:50Z",
+    "is_dependency": true
+  },
+  "pixman": {
+    "version": "0.46.4",
+    "revision": 0,
+    "sha256": "8b1d517d87570518368eed6313f2978df30c340b9fe381231b1130b0764fe24c",
+    "last_updated": "2026-12-11T00:28:50Z",
+    "is_dependency": true
+  },
+  "libgit2": {
+    "version": "1.9.7",
+    "revision": 3,
+    "sha256": "cc1f9e0adddacab6e6a1bdc1d9d40083de6a830a0bbc822c9e7ef5d228004fba",
+    "last_updated": "2026-12-11T00:28:53Z",
+    "is_dependency": true
+  },
+  "libssh2": {
+    "version": "1.11.1",
+    "revision": 7,
+    "sha256": "8c7614ca225d0c8cc5d12d237e4f5c1715366b11947a4ad937b6c4eea3710ab3",
+    "last_updated": "2026-12-11T00:28:54Z",
+    "is_dependency": true
+  },
+  "pkgconf": {
+    "version": "3.0.11",
+    "revision": 0,
+    "sha256": "c2450d7b966f425d7ca1c89bced346f7aa3dd88c9639648ec01c84fbe516a650",
+    "last_updated": "2026-12-11T00:28:55Z",
+    "is_dependency": true
+  },
+  "jemalloc": {
+    "version": "5.4.0",
+    "revision": 0,
+    "sha256": "6796e3d1a28f1bda05a8d3a6a50afd62498be144ff8c210cb4ee54e927263f1f",
+    "last_updated": "2026-12-11T00:28:55Z",
+    "is_dependency": true
+  },
+  "libevent": {
+    "version": "2.1.13",
+    "revision": 1,
+    "sha256": "3928380b80ab48d86f6d0f3059c8b7658140eb02d9866f0fce169e2654d48f6b",
+    "last_updated": "2026-12-11T00:28:56Z",
+    "is_dependency": true
+  },
+  "ncurses": {
+    "version": "6.6",
+    "revision": 0,
+    "sha256": "fb67cd715868e9b2f9a31bf369980272adecd25306b9df8943d2e0a50d2a7bc9",
+    "last_updated": "2026-12-11T00:28:56Z",
+    "is_dependency": true
+  },
+  "utf8proc": {
+    "version": "2.12.0",
+    "revision": 0,
+    "sha256": "33c17e9ef22bd95ddde1d67adf792e63c24109f0bfd3160c1f1011b20e186f63",
+    "last_updated": "2026-12-11T00:28:56Z",
+    "is_dependency": true
   }
 }

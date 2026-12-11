@@ -86,19 +86,19 @@ class Cairo < Formula
   depends_on "ninja" => :build
   depends_on "pkgconf" => [:build, :test]
 
-  depends_on "fontconfig"
+  depends_on "jaewoook/nal/fontconfig"
   depends_on "jaewoook/nal/freetype"
   depends_on "jaewoook/nal/glib"
   depends_on "jaewoook/nal/libpng"
-  depends_on "libx11"
-  depends_on "libxcb"
-  depends_on "libxext"
-  depends_on "libxrender"
-  depends_on "lzo"
-  depends_on "pixman"
+  depends_on "jaewoook/nal/libx11"
+  depends_on "jaewoook/nal/libxcb"
+  depends_on "jaewoook/nal/libxext"
+  depends_on "jaewoook/nal/libxrender"
+  depends_on "jaewoook/nal/lzo"
+  depends_on "jaewoook/nal/pixman"
 
   on_macos do
-    depends_on "gettext"
+    depends_on "jaewoook/nal/gettext"
   end
 
   on_linux do

@@ -83,7 +83,7 @@ class Libtiff < Formula
   end
 
   depends_on "jaewoook/nal/jpeg-turbo"
-  depends_on "webp"
+  depends_on "jaewoook/nal/webp"
   depends_on "jaewoook/nal/xz"
   depends_on "jaewoook/nal/zstd"
 

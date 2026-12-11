@@ -75,9 +75,9 @@ class Gdb < Formula
 
   depends_on "pkgconf" => :build
   depends_on "texinfo" => :build
-  depends_on "gmp"
-  depends_on "mpfr"
-  depends_on "python@3.15"
+  depends_on "jaewoook/nal/gmp"
+  depends_on "jaewoook/nal/mpfr"
+  depends_on "jaewoook/nal/python@3.15"
   depends_on "jaewoook/nal/readline"
   depends_on "jaewoook/nal/xz" # required for lzma support
   depends_on "jaewoook/nal/zstd"

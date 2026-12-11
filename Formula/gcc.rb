@@ -98,10 +98,10 @@ class Gcc < Formula
   # out of the box on Xcode-only systems due to an incorrect sysroot.
   pour_bottle? only_if: :clt_installed
 
-  depends_on "gmp"
+  depends_on "jaewoook/nal/gmp"
   depends_on "isl"
   depends_on "libmpc"
-  depends_on "mpfr"
+  depends_on "jaewoook/nal/mpfr"
   depends_on "jaewoook/nal/zstd"
 
   uses_from_macos "flex" => :build

@@ -86,16 +86,16 @@ class Ffmpeg < Formula
   # Add other dependencies to ffmpeg-full formula.
   # We should expect to remove e.g. x264 eventually (>=2027) when usage of it is
   # negligible and has all moved to e.g. x265 instead.
-  depends_on "dav1d"
-  depends_on "lame"
-  depends_on "libvmaf" # dependent: ab-av1
-  depends_on "libvpx"
+  depends_on "jaewoook/nal/dav1d"
+  depends_on "jaewoook/nal/lame"
+  depends_on "jaewoook/nal/libvmaf" # dependent: ab-av1
+  depends_on "jaewoook/nal/libvpx"
   depends_on "jaewoook/nal/openssl@4"
-  depends_on "opus"
-  depends_on "sdl2-compat"
-  depends_on "svt-av1"
-  depends_on "x264"
-  depends_on "x265"
+  depends_on "jaewoook/nal/opus"
+  depends_on "jaewoook/nal/sdl2-compat"
+  depends_on "jaewoook/nal/svt-av1"
+  depends_on "jaewoook/nal/x264"
+  depends_on "jaewoook/nal/x265"
   depends_on "jaewoook/nal/xz"
 
   uses_from_macos "bzip2"

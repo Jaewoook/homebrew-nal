@@ -84,7 +84,7 @@ class Coreutils < Formula
   end
 
   depends_on "texinfo" => :build
-  depends_on "gmp"
+  depends_on "jaewoook/nal/gmp"
   uses_from_macos "gperf" => :build
 
   on_macos do

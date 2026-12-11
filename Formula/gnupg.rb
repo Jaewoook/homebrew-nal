@@ -84,12 +84,12 @@ class Gnupg < Formula
 
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/gnutls"
-  depends_on "libassuan"
-  depends_on "libgcrypt"
-  depends_on "libgpg-error"
-  depends_on "libksba"
-  depends_on "libusb"
-  depends_on "npth"
+  depends_on "jaewoook/nal/libassuan"
+  depends_on "jaewoook/nal/libgcrypt"
+  depends_on "jaewoook/nal/libgpg-error"
+  depends_on "jaewoook/nal/libksba"
+  depends_on "jaewoook/nal/libusb"
+  depends_on "jaewoook/nal/npth"
   depends_on "jaewoook/nal/pinentry"
   depends_on "jaewoook/nal/readline"
 
@@ -98,7 +98,7 @@ class Gnupg < Formula
   uses_from_macos "sqlite"
 
   on_macos do
-    depends_on "gettext"
+    depends_on "jaewoook/nal/gettext"
   end
 
   on_linux do

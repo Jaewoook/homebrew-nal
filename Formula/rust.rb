@@ -147,11 +147,11 @@ class Rust < Formula
     end
   end
 
-  depends_on "libgit2"
-  depends_on "libssh2"
+  depends_on "jaewoook/nal/libgit2"
+  depends_on "jaewoook/nal/libssh2"
   depends_on "jaewoook/nal/llvm"
   depends_on "jaewoook/nal/openssl@4"
-  depends_on "pkgconf"
+  depends_on "jaewoook/nal/pkgconf"
   depends_on "jaewoook/nal/sqlite"
 
   uses_from_macos "python" => :build

@@ -97,15 +97,15 @@ class Gnutls < Formula
   depends_on "pkgconf" => :build
   depends_on "texinfo" => :build
   depends_on "jaewoook/nal/ca-certificates" => :no_linkage
-  depends_on "gmp"
-  depends_on "libidn2"
-  depends_on "libtasn1"
-  depends_on "libunistring"
-  depends_on "nettle"
-  depends_on "p11-kit"
+  depends_on "jaewoook/nal/gmp"
+  depends_on "jaewoook/nal/libidn2"
+  depends_on "jaewoook/nal/libtasn1"
+  depends_on "jaewoook/nal/libunistring"
+  depends_on "jaewoook/nal/nettle"
+  depends_on "jaewoook/nal/p11-kit"
 
   on_macos do
-    depends_on "gettext"
+    depends_on "jaewoook/nal/gettext"
   end
 
   # Test performs a TLS handshake with expired.badssl.com
