@@ -83,6 +83,12 @@ class Libidn2 < Formula
     regex(/href=.*?libidn2[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libidn2.2.3.8"
+    rebuild 1
+    sha256 sequoia: "b7705865a23e672397760a59ea63dd75ebe9cb68f6bee625e53e8bec62a490b5"
+  end
+
   head do
     url "https://gitlab.com/libidn/libidn2.git", branch: "master"
 
