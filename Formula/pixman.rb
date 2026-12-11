@@ -11,6 +11,12 @@ class Pixman < Formula
     regex(/href=.*?pixman[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/pixman.0.46.4"
+    rebuild 1
+    sha256 cellar: :any, sonoma: "491c963c8c80dc12305465d1191e4f29670a0cbda311d741ef8d074660392abc"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :test
