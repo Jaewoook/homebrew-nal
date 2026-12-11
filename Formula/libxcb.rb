@@ -70,6 +70,12 @@ class Libxcb < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libxcb.1.17.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "67d70fa0d3097b1ec05b7b955d511464af19e036a2fd49b364ceadbeae0695b3"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "python@3.15" => :build # match version in `xcb-proto`
   depends_on "xcb-proto" => :build
