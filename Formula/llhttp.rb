@@ -6,6 +6,12 @@ class Llhttp < Formula
   license "MIT"
   compatibility_version 3
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/llhttp.9.5.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "64e5fa076291ad1b8ddc783f7bcab1ddf99a136d155a3167783fca23c06aabd0"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
