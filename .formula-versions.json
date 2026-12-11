@@ -111,10 +111,10 @@
     "last_updated": "2026-12-11T00:28:25Z"
   },
   "tmux": {
-    "version": "3.8",
+    "version": "3.8a",
     "revision": 0,
-    "sha256": "ba3f7933d0f68eced1d9104341d218c6538000fd358b0363d41ecccf72ad681e",
-    "last_updated": "2026-10-19T16:58:07Z"
+    "sha256": "cbf1d2449f5bb17365d775a36c31b2661958230b6989a0d3881b1a15c0b7b271",
+    "last_updated": "2026-12-11T00:28:30Z"
   },
   "rust": {
     "version": "1.100.1",
