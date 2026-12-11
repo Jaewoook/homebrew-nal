@@ -207,10 +207,10 @@
     "is_dependency": true
   },
   "openssl@4": {
-    "version": "4.0.3",
+    "version": "4.1.1",
     "revision": 0,
-    "sha256": "e841b385e87ac18996b124f35fd60b601b404e821a56016aa96d4d313cd6d89b",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "7ad4d70d3505ca028bf8c9634d98fd0688a68a8229effebc70aa9d986d188bd2",
+    "last_updated": "2026-12-11T00:28:26Z",
     "is_dependency": true
   },
   "ca-certificates": {
