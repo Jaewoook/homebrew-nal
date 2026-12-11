@@ -290,10 +290,10 @@
     "last_updated": "2026-12-11T00:28:10Z"
   },
   "little-cms2": {
-    "version": "2.19.1",
+    "version": "2.20",
     "revision": 0,
-    "sha256": "57ea208010693b55637c012bd9fa84c5ccf1e099524843a33e2760f341d3e12c",
-    "last_updated": "2026-11-19T11:04:54Z",
+    "sha256": "cae38ed90fbf0bb4eef129bc0ae28582f208fd5f094414ff07754a3c4dcaeb47",
+    "last_updated": "2026-12-11T00:28:21Z",
     "is_dependency": true
   },
   "jpeg-turbo": {

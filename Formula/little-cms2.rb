@@ -65,10 +65,10 @@ end
 class LittleCms2 < Formula
   desc "Color management engine supporting ICC profiles"
   homepage "https://www.littlecms.com/"
-  # Ensure release is announced at https://www.littlecms.com/categories/releases/
-  # (or https://www.littlecms.com/blog/)
-  url "https://downloads.sourceforge.net/project/lcms/lcms/2.19.1/lcms2-2.19.1.tar.gz"
-  sha256 "bfc54f7bab59fbc921012014a8032e4cba4abd46db47d46b76416a8c0b2815c8"
+  # Ensure release is announced at https://sourceforge.net/p/lcms/mailman/lcms-user/
+  # Ref: https://github.com/mm2/Little-CMS/issues/569#issuecomment-4414911319
+  url "https://downloads.sourceforge.net/project/lcms/lcms/2.20/lcms2-2.20.tar.gz"
+  sha256 "18ff5504fa9cc8a2b1f3591180d90ead16c8a2ea78e530523b46eab70e1ca6b9"
   license "MIT"
   version_scheme 1
   compatibility_version 1
@@ -80,12 +80,6 @@ class LittleCms2 < Formula
   livecheck do
     url "https://www.littlecms.com/categories/releases/"
     regex(/Little\s*CMS\s+v?(\d+(?:\.\d+)+)\s+released/im)
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/little-cms2.2.19.1"
-    rebuild 2
-    sha256 cellar: :any, sequoia: "c5d6c4cbcffd7ded67aa5d0795e27eb24bd903a23dab98a9a0343c81ca221fa9"
   end
 
   depends_on "jaewoook/nal/jpeg-turbo"
