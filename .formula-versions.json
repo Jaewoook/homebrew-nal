@@ -137,10 +137,10 @@
     "is_dependency": true
   },
   "fmt": {
-    "version": "12.2.0",
+    "version": "12.2.1",
     "revision": 0,
-    "sha256": "f9eb474bac2bb1866c2854bc819ff445a2f7ab49e48dfd2ffe6e4c12eb3dcddf",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "bc5e3a024491f9e3e61ba3e6253df55328a246201862af28bd4206abd70c568a",
+    "last_updated": "2026-12-11T00:28:11Z",
     "is_dependency": true
   },
   "simdutf": {
