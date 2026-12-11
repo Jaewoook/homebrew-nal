@@ -242,10 +242,10 @@
     "is_dependency": true
   },
   "zstd": {
-    "version": "1.5.7",
-    "revision": 1,
-    "sha256": "80ef9465bf7455cbb3a7bd539b816ab8b8f774f6ec4af3610ada55e8a310e59c",
-    "last_updated": "2026-10-23T13:45:13Z",
+    "version": "1.6.0",
+    "revision": 0,
+    "sha256": "4c5128ea49d4bb18f44acb352d80c7143a9c088205ffe6b885e364db498ab914",
+    "last_updated": "2026-12-11T00:28:32Z",
     "is_dependency": true
   },
   "lz4": {
