@@ -7,6 +7,11 @@ class Opus < Formula
   license "BSD-3-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/opus.1.6.1"
+    sha256 cellar: :any, sonoma: "0849d017c155c55ea1fb01b6156ff5dc77f2a2d7fec84592a099c32f6db9eef1"
+  end
+
   livecheck do
     url "https://ftp.osuosl.org/pub/xiph/releases/opus/"
     regex(%r{href=(?:["']?|.*?/)opus[._-]v?(\d+(?:\.\d+)+)\.t}i)
