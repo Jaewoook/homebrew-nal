@@ -71,6 +71,12 @@ class Harfbuzz < Formula
   compatibility_version 1
   head "https://github.com/harfbuzz/harfbuzz.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/harfbuzz.15.2.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "93e74d53bfde778cfabee3606b41a2378b337733d276c92b486f6a324084ad5c"
+  end
+
   depends_on "gobject-introspection" => :build
   depends_on "meson" => :build
   depends_on "ninja" => :build
