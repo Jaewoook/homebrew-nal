@@ -11,6 +11,12 @@ class Libffi < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libffi.3.8.3"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "1ec7d782405e917c673236a231f39adf24cefd7cebaf9a895346dd83b705018c"
+  end
+
   head do
     url "https://github.com/libffi/libffi.git", branch: "master"
     depends_on "autoconf" => :build
