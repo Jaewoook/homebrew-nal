@@ -80,6 +80,12 @@ class Libassuan < Formula
     regex(/href=.*?libassuan[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libassuan.3.0.2"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "58cb703fc49403af97350c518d6201181b9ee7f796d609d4b7e5e4d9eedd353e"
+  end
+
   depends_on "jaewoook/nal/libgpg-error"
 
   deny_network_access!
