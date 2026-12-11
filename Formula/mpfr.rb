@@ -89,6 +89,12 @@ class Mpfr < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/mpfr.4.2.2"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "c77f75e2d8b8f712374f693a6d20f1c565a506446414ee863d7b71742e3f721d"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
