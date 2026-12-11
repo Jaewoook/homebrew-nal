@@ -75,6 +75,12 @@ class LibgpgError < Formula
     regex(/href=.*?libgpg-error[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libgpg-error.1.62"
+    rebuild 1
+    sha256 sequoia: "072d35acbd230f2be5e99135c041f258ce4d4acacbafcf39d52889ff16bbeb7e"
+  end
+
   on_macos do
     depends_on "jaewoook/nal/gettext"
   end
