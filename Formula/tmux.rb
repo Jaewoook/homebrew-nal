@@ -76,6 +76,12 @@ class Tmux < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/tmux.3.8a"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "ac1fe7ed7de066c0795f85192674af30d640ccb0dcf7b7d7967d38e372eac888"
+  end
+
   head do
     url "https://github.com/tmux/tmux.git", branch: "master"
 
