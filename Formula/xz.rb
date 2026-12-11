@@ -12,6 +12,12 @@ class Xz < Formula
   version_scheme 1
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/xz.5.8.5"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "ece178a1e9254cbf858d5b88a2a99334ca6a930ce9d19644d790bd69efd3d664"
+  end
+
   deny_network_access!
 
   def install
