@@ -87,6 +87,12 @@ class Llvm < Formula
     regex(/^llvmorg[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/llvm.23.1.7_1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "6b7e0aab57949aa091a8ab934ec45f2fb9769afe815149a35e791fb656f0fa7a"
+  end
+
   keg_only :provided_by_macos
 
   # https://llvm.org/docs/GettingStarted.html#requirement
