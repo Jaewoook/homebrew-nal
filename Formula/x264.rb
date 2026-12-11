@@ -9,6 +9,11 @@ class X264 < Formula
   compatibility_version 1
   head "https://code.videolan.org/videolan/x264.git", branch: "master"
 
+      bottle do
+        root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/x264.r3222"
+        sha256 cellar: :any, sonoma: "3a260293e96e74afe7c763841d42085092f66711b6cec8aa693a1458e26eae3a"
+      end
+
   # Cross-check the abbreviated commit hashes from the release filenames with
   # the latest commits in the `stable` Git branch:
   # https://code.videolan.org/videolan/x264/-/commits/stable
