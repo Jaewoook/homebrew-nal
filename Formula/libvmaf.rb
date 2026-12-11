@@ -6,6 +6,12 @@ class Libvmaf < Formula
   license "BSD-2-Clause-Patent"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libvmaf.3.2.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "3aecda0bbe2c80c65ce1b76e23fc91311792f121adc5b2b146bf0120da1e3a97"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   uses_from_macos "vim" => :build # needed for xxd
