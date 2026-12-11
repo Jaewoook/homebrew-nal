@@ -14,6 +14,12 @@ class Libnghttp2 < Formula
     formula "nghttp2"
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libnghttp2.1.71.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "6b70fcdc4a53eb571370c2f2c94fcd16a4db44b8785bfcc86fa20bbab7fba59e"
+  end
+
   head do
     url "https://github.com/nghttp2/nghttp2.git", branch: "master"
 
