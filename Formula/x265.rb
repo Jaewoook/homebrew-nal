@@ -7,6 +7,12 @@ class X265 < Formula
   compatibility_version 2
   head "https://github.com/Multicorewareinc/x265.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/x265.4.3"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "7acded5dee93188081183f7a5dc16f7d34afad9b65b2c8e45c88703cc9305ae1"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
