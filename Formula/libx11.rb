@@ -70,6 +70,12 @@ class Libx11 < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libx11.1.8.14"
+    rebuild 1
+    sha256 sequoia: "e6920c15907250e34baeda2f142613de451cde8af025a5a4aebfeb8bd4ef8113"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "util-macros" => :build
   depends_on "xtrans" => :build
