@@ -65,9 +65,9 @@ end
 class Sqlite < Formula
   desc "Command-line interface for SQLite"
   homepage "https://sqlite.org/index.html"
-  url "https://www.sqlite.org/2026/sqlite-autoconf-3540000.tar.gz"
-  version "3.54.0"
-  sha256 "134ec0802dda5795816e25d25872d20b312cb3973438c49b30bc40b7705ea9ed"
+  url "https://www.sqlite.org/2026/sqlite-autoconf-3550000.tar.gz"
+  version "3.55.0"
+  sha256 "1d9c4569215c99f8e8e1c4a8aa405a89105de45bb1ce010a6bfba9dfa74049e8"
   license "blessing"
   compatibility_version 1
 
@@ -77,12 +77,6 @@ class Sqlite < Formula
     strategy :page_match do |page, regex|
       page.scan(regex).map { |match| match&.first&.tr("_", ".") }
     end
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/sqlite.3.54.0"
-    rebuild 2
-    sha256 cellar: :any, sequoia: "de2a265c5264b9b1884ddde53a4933c71726d7495217e86bea2fe0310ce8d1b9"
   end
 
   keg_only :provided_by_macos
@@ -96,6 +90,9 @@ class Sqlite < Formula
   deny_network_access!
 
   def install
+    # Remove unused zlib linkage from libsqlite
+    ENV.append "LDFLAGS", "-Wl,-dead_strip_dylibs" if OS.mac?
+
     # Default value of MAX_VARIABLE_NUMBER is 999 which is too low for many
     # applications. Set to 250000 (Same value used in Debian and Ubuntu).
     ENV.append "CPPFLAGS", %w[
@@ -116,6 +113,7 @@ class Sqlite < Formula
     ].join(" ")
 
     args = [
+      "--disable-static-shell",
       "--enable-readline",
       "--disable-editline",
       "--enable-session",

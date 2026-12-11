@@ -56,10 +56,10 @@
     "last_updated": "2026-10-13T06:15:23Z"
   },
   "sqlite": {
-    "version": "3.54.0",
+    "version": "3.55.0",
     "revision": 0,
-    "sha256": "bf7f09d34851cd434ed8ffba2ea3255139f2a3232d24ee98118260323b7949ea",
-    "last_updated": "2026-10-23T18:58:21Z",
+    "sha256": "07a62592164a449f981930b9e58609279b2a409ce117efc111e372ec4ffa057e",
+    "last_updated": "2026-12-11T00:28:29Z",
     "is_dependency": true
   },
   "gnutls": {
