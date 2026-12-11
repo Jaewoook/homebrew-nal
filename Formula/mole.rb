@@ -1,8 +1,8 @@
 class Mole < Formula
   desc "Deep clean and optimize your Mac"
   homepage "https://mole.fit"
-  url "https://github.com/tw93/Mole/archive/refs/tags/V1.64.0.tar.gz"
-  sha256 "856f9943f3e88282411f6cae04b343ca55a0fb1d63e8ab6831dd7bf836a0413e"
+  url "https://github.com/tw93/Mole/archive/refs/tags/V1.76.0.tar.gz"
+  sha256 "a16274ee1bdcc2f62150fd40a41c5bde32780c9070231ed57348b48fb2039301"
   license "GPL-3.0-or-later"
   head "https://github.com/tw93/Mole.git", branch: "main"
 
@@ -10,13 +10,6 @@ class Mole < Formula
   livecheck do
     url :stable
     regex(/^v?(\d+(?:\.\d+)+)$/i)
-  end
-
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/mole.1.64.0"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, sequoia: "993592d6bc33445478243781a7624e9206b4c110f498781337dfe123bf5848b9"
   end
 
   depends_on "go" => :build
