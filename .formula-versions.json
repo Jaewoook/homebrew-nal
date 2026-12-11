@@ -63,10 +63,10 @@
     "is_dependency": true
   },
   "gnutls": {
-    "version": "3.8.13",
-    "revision": 2,
-    "sha256": "720a0b82acbc9f97fe2950c6b919ea5e9383b491c8ef7b7f06a7f3e16c9b8c07",
-    "last_updated": "2026-10-13T15:17:34Z"
+    "version": "3.8.14",
+    "revision": 0,
+    "sha256": "c0ca455623824d4334308a850b7767a163582de82cbe9436e442623c47fb941a",
+    "last_updated": "2026-12-11T00:28:15Z"
   },
   "fzf": {
     "version": "0.75.0",
