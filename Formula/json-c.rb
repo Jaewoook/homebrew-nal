@@ -12,6 +12,12 @@ class JsonC < Formula
     regex(/^json-c[._-](\d+(?:\.\d+)+)(?:[._-]\d{6,8})?$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/json-c.0.19"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "41a7687f5666be748cc04f05473b5729808b745756437046ceb667637420895d"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
