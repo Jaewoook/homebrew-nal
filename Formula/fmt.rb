@@ -7,6 +7,12 @@ class Fmt < Formula
   compatibility_version 2
   head "https://github.com/fmtlib/fmt.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/fmt.12.2.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "25564b438add3bb713b5c4f8e7ad0d86f829a91825f52a99818e350f1f95738b"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
