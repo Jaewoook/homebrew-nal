@@ -11,6 +11,12 @@ class Mpdecimal < Formula
     regex(/href=.*?mpdecimal[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/mpdecimal.4.0.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "504395faf336e729c5df91b1df4fa4dc80b62a9be3bd1a1ee455a67ad8d4be3b"
+  end
+
   deny_network_access!
 
   def install
