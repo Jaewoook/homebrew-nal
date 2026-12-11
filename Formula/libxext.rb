@@ -70,6 +70,12 @@ class Libxext < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libxext.1.3.7"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "5aff9a34657806819848ce8d434be087110d8da1327a92adc039a7772dbf6ce5"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/libx11"
   depends_on "jaewoook/nal/xorgproto"
