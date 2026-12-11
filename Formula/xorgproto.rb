@@ -11,6 +11,12 @@ class Xorgproto < Formula
     regex(/href=.*?xorgproto[._-]v?(\d+\.\d+(?:\.([0-8]\d*?)?\d(?:\.\d+)*)?)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/xorgproto.2026.1"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "04e7a2ea9bb1fac407a5973353145aaece567f95892c71e2c30d57db24197937"
+  end
+
   depends_on "pkgconf" => [:build, :test]
   depends_on "util-macros" => :build
 
