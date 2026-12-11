@@ -74,6 +74,12 @@ class Gettext < Formula
   ]
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gettext.1.0"
+    rebuild 1
+    sha256 sequoia: "d0d406ed0f5b0740d5f99c9050c8ab2cd9f19dc00300df9aa8af11ca7b577850"
+  end
+
   depends_on "jaewoook/nal/json-c" # for spit
   depends_on "jaewoook/nal/libunistring"
 
