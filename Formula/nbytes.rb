@@ -6,6 +6,12 @@ class Nbytes < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/nbytes.0.1.5"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "80e1f4c7a3a8f27b3f89e9328e61294d9b414f64cebc68f4dca4c77e6a7b5cee"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
