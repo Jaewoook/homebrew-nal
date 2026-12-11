@@ -33,9 +33,9 @@
   },
   "gdb": {
     "version": "18.1",
-    "revision": 0,
-    "sha256": "08a9156d1191b8e5968f9acde0acb0cfd56f3abf5aefac42ca6a46d24539db16",
-    "last_updated": "2026-10-13T02:35:04Z"
+    "revision": 1,
+    "sha256": "67bc32925127d1e1b38d671619ac092f083d27b12d8ad21c5bc7a363da8c7ee6",
+    "last_updated": "2026-12-11T00:28:12Z"
   },
   "go": {
     "version": "1.27.2",
