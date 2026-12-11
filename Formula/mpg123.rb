@@ -12,6 +12,12 @@ class Mpg123 < Formula
     regex(/href=.*?mpg123[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/mpg123.1.34.1"
+    rebuild 1
+    sha256 sequoia: "7f69095a90ed15e9abbd9ab0e389b8dd585cf6d8f0d6d95ddb6e459d1fd5426a"
+  end
+
   deny_network_access!
 
   def install
