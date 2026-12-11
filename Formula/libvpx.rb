@@ -7,6 +7,12 @@ class Libvpx < Formula
   compatibility_version 1
   head "https://chromium.googlesource.com/webm/libvpx.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libvpx.1.17.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "a521a1b2b83015ef6a523a7537ddfd089dac99dc062ac27b4ea00e940caa90f5"
+  end
+
   on_intel do
     depends_on "nasm" => :build
   end
