@@ -70,6 +70,12 @@ class Libxdmcp < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libxdmcp.1.1.5"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "5f0a450eef2c857dbfc16769f765fb6f385697b7804ff88b80202841a1ab9d5d"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/xorgproto"
 
