@@ -14,6 +14,12 @@ class Lz4 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/lz4.1.11.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "6d70e41aaa21643ee75fa5cd3f0128ed19c4fbb1c8231db2d1a20255e754aa8e"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
