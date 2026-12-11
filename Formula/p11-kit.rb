@@ -71,6 +71,12 @@ class P11Kit < Formula
   compatibility_version 1
   head "https://github.com/p11-glue/p11-kit.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/p11-kit.0.26.6"
+    rebuild 1
+    sha256 sequoia: "2beb8c7327be3b82868cedb7aa4b3937410d8a9836452489b289a34adeb70113"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
   depends_on "pkgconf" => :build
