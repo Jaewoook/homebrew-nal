@@ -82,6 +82,12 @@ class Git < Formula
     regex(/href=.*?git[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/git.2.56.1"
+    rebuild 1
+    sha256 sequoia: "6a4875d7286fa1248a34cfa64491a04b926886cf2041e9268b59d28bcfa0946f"
+  end
+
   depends_on "gettext" => :build
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/pcre2"
