@@ -71,6 +71,12 @@ class Sdl2Compat < Formula
   compatibility_version 1
   head "https://github.com/libsdl-org/sdl2-compat.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/sdl2-compat.2.32.74"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "d3e713ba6905c89b059b6a33865b7e6f9acc415e2cd5ef15c227908ff3aaa8db"
+  end
+
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/sdl3" => :no_linkage
 
