@@ -13,6 +13,11 @@ class Ncurses < Formula
     regex(/href=.*?ncurses[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/ncurses.6.6"
+    sha256 sonoma: "3981626d4214e14e1d01528b4652e0c9ac470c0a63fc2c995b875cd39efd1976"
+  end
+
   keg_only :provided_by_macos
 
   deny_network_access!
