@@ -19,6 +19,11 @@ class Libusb < Formula
     depends_on "libtool" => :build
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libusb.1.0.30"
+    sha256 cellar: :any, sonoma: "1387aea9bbed3a1e57884b5b43166fc83cfdae415e5f3803a8259ff77a4ba613"
+  end
+
   on_linux do
     depends_on "systemd"
   end
