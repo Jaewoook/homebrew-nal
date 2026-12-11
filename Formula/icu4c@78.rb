@@ -4,6 +4,7 @@ class Icu4cAT78 < Formula
   url "https://github.com/unicode-org/icu/releases/download/release-78.3/icu4c-78.3-sources.tgz"
   sha256 "3a2e7a47604ba702f345878308e6fefeca612ee895cf4a5f222e7955fabfe0c0"
   license "Unicode-3.0"
+  revision 1
   compatibility_version 1
 
   livecheck do
@@ -14,13 +15,10 @@ class Icu4cAT78 < Formula
     end
   end
 
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/icu4c@78.78.3"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "2e804bb33d08c05ac7d94ebaea9803ef4831917785b1faebb090b3839635df7e"
-  end
+  keg_only :versioned_formula
 
-  keg_only :shadowed_by_macos, "macOS provides libicucore.dylib (but nothing else)"
+  deprecate! date: "2026-10-30", because: :versioned_formula
+  disable! date: "2027-10-30", because: :versioned_formula
 
   deny_network_access!
 

@@ -180,9 +180,9 @@
   },
   "icu4c@78": {
     "version": "78.3",
-    "revision": 0,
-    "sha256": "38dc03623f21d6236c47a0148750a808a6c22a4c0b701f567545d83a03f2c247",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "revision": 1,
+    "sha256": "4870b9c474f54c1cb816a28d06c6ced278f44fa823a7a5b8a88cafe074ee49ef",
+    "last_updated": "2026-12-11T00:28:17Z",
     "is_dependency": true
   },
   "llhttp": {
