@@ -1,22 +1,16 @@
 class Xz < Formula
   desc "General-purpose data compression with high compression ratio"
   homepage "https://tukaani.org/xz/"
-  url "https://github.com/tukaani-project/xz/releases/download/v5.8.4/xz-5.8.4.tar.gz"
-  mirror "https://downloads.sourceforge.net/project/lzmautils/xz-5.8.4.tar.gz"
-  mirror "http://downloads.sourceforge.net/project/lzmautils/xz-5.8.4.tar.gz"
-  sha256 "0014c7886930454fe8bd4228665b51af55eeae560ea135c9c4cd33f55b2591d9"
+  url "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.gz"
+  mirror "https://downloads.sourceforge.net/project/lzmautils/xz-5.8.5.tar.gz"
+  mirror "http://downloads.sourceforge.net/project/lzmautils/xz-5.8.5.tar.gz"
+  sha256 "7393bd41ebac79c9817547f27b599a55db5574978f5902453f5a9e6665fec789"
   license all_of: [
     "0BSD",
     "GPL-2.0-or-later",
   ]
   version_scheme 1
   compatibility_version 1
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/xz.5.8.4"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "fb268b2bd2758cac1f8f021dcce0b5a8277f5cb8fd04443215f72ae5690e4b91"
-  end
 
   deny_network_access!
 

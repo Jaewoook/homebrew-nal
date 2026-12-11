@@ -13,10 +13,10 @@
     "last_updated": "2026-10-12T17:52:56Z"
   },
   "xz": {
-    "version": "5.8.4",
+    "version": "5.8.5",
     "revision": 0,
-    "sha256": "12cdbbee7aa9f05a051334d108e656c49fca3d811eded64bd0126f23b1527b6e",
-    "last_updated": "2026-10-23T13:45:13Z",
+    "sha256": "75a97fed10491f97f2934ed98fbd9d3c002c71972bb34f96e29f47798f63222c",
+    "last_updated": "2026-12-11T00:28:30Z",
     "is_dependency": true
   },
   "gh": {
