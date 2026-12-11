@@ -1,3 +1,67 @@
+unless Dependency.singleton_class.const_defined?(:NAL_TAP_DEDUP)
+  Dependency.singleton_class.prepend(Module.new do
+    const_set(:NAL_TAP_DEDUP, true)
+    def merge_repeats(all)
+      all.group_by { |d| Utils.name_from_full_name(d.name) }.filter_map do |_, deps|
+        pref = deps.find { |d| d.name.start_with?("jaewoook/nal/") } || deps.first
+        pref&.class&.new(pref.name, merge_tags(deps), **(pref.uses_from_macos? ? { bounds: pref.bounds } : {}))
+      end
+    end
+  end)
+
+  begin
+    require "tab"
+    Tab.singleton_class.prepend(Module.new do
+      def for_keg(keg)
+        tab = super
+        remaps = Thread.current[:nal_tap_remaps]
+        if remaps && !remaps.empty?
+          keg_path = keg.to_s.chomp("/")
+          real_keg = begin
+            File.realpath(keg_path)
+          rescue SystemCallError
+            keg_path
+          end
+          target_tap = remaps[File.dirname(keg_path)] || remaps[File.dirname(real_keg)]
+          if target_tap && tab&.source.is_a?(Hash) && tab.source["tap"] == "homebrew/core"
+            remapped = tab.dup
+            remapped.source = tab.source.merge("tap" => target_tap.to_s)
+            remapped.tap = target_tap if remapped.respond_to?(:tap=)
+            tab = remapped
+          end
+        end
+        tab
+      end
+    end)
+
+    require "formula_installer"
+    FormulaInstaller.prepend(Module.new do
+      def install_dependency(dep, dep_formula = dep.to_formula)
+        if dep_formula.tap&.to_s == "jaewoook/nal"
+          prev_remaps = Thread.current[:nal_tap_remaps] || {}
+          rack_str = dep_formula.rack.to_s.chomp("/")
+          rack_keys = [rack_str]
+          begin
+            rack_keys << File.realpath(rack_str)
+          rescue SystemCallError
+          end
+          remaps = prev_remaps.dup
+          rack_keys.uniq.each { |k| remaps[k] = dep_formula.tap }
+          Thread.current[:nal_tap_remaps] = remaps
+          begin
+            super
+          ensure
+            Thread.current[:nal_tap_remaps] = prev_remaps
+          end
+        else
+          super
+        end
+      end
+    end)
+  rescue LoadError
+  end
+end
+
 class Coreutils < Formula
   desc "GNU File, Shell, and Text utilities"
   homepage "https://www.gnu.org/software/coreutils/"
@@ -5,13 +69,8 @@ class Coreutils < Formula
   mirror "https://ftp.gnu.org/gnu/coreutils/coreutils-9.12.tar.xz"
   sha256 "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210"
   license "GPL-3.0-or-later"
+  revision 1
   compatibility_version 1
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/coreutils.9.12"
-    rebuild 2
-    sha256 sequoia: "4f79ffc34812d826e5f98412629daaa83e15b54817d682a85376305ff8aabdb4"
-  end
 
   head do
     url "https://git.savannah.gnu.org/git/coreutils.git", branch: "master"
@@ -27,6 +86,10 @@ class Coreutils < Formula
   depends_on "texinfo" => :build
   depends_on "gmp"
   uses_from_macos "gperf" => :build
+
+  on_macos do
+    depends_on "jaewoook/nal/openssl@4"
+  end
 
   on_sonoma :or_older do
     conflicts_with "md5sha1sum", because: "both install `md5sum` and `sha1sum` binaries"
@@ -68,6 +131,12 @@ class Coreutils < Formula
       --with-libgmp
       --without-selinux
     ]
+
+    if OS.mac?
+      openssl = dep("openssl")
+      ENV.append "CPPFLAGS", "-I#{openssl.opt_include}"
+      ENV.append "LDFLAGS", "-L#{openssl.opt_lib}"
+    end
 
     system "./configure", *args, *std_configure_args
     system "make", "install"

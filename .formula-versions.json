@@ -88,9 +88,9 @@
   },
   "coreutils": {
     "version": "9.12",
-    "revision": 0,
-    "sha256": "2c44e237622fe2fa6ffc119a6f37dd1077e4f80a15285c9f81d8c94d00831114",
-    "last_updated": "2026-10-13T23:56:29Z"
+    "revision": 1,
+    "sha256": "435f9bdac6838c8664ead35b1a495191e0c6e0482f38cfbf8cb78cd29ea6cc74",
+    "last_updated": "2026-12-11T00:28:09Z"
   },
   "mole": {
     "version": "1.64.0",
