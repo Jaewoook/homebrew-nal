@@ -1,11 +1,11 @@
 class Go < Formula
   desc "Open source programming language to build simple/reliable/efficient software"
   homepage "https://go.dev/"
-  url "https://go.dev/dl/go1.27.2.src.tar.gz"
-  mirror "https://fossies.org/linux/misc/go1.27.2.src.tar.gz"
-  sha256 "03495da2ba64894d40f5c4992e49454fa78b50690604ff92b6afff5081b76e62"
+  url "https://go.dev/dl/go1.27.5.src.tar.gz"
+  mirror "https://fossies.org/linux/misc/go1.27.5.src.tar.gz"
+  sha256 "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779"
   license "BSD-3-Clause"
-  compatibility_version 12
+  compatibility_version 15
   head "https://go.googlesource.com/go.git", branch: "master"
 
   livecheck do
@@ -19,12 +19,6 @@ class Go < Formula
         release["version"][/(\d+(?:\.\d+)+)/, 1]
       end
     end
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/go.1.27.2"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, sequoia: "0d809f4b6de8e233aca61cc9e923090013fcb97c6f1a3164c1d0ea8b38298ee4"
   end
 
   on_macos do

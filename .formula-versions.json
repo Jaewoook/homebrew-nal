@@ -38,10 +38,10 @@
     "last_updated": "2026-12-11T00:28:12Z"
   },
   "go": {
-    "version": "1.27.2",
+    "version": "1.27.5",
     "revision": 0,
-    "sha256": "63759f6bf0e7064f939af3b22b20ac81cab1f1ccd51aa12ecf5e082df86ee190",
-    "last_updated": "2026-10-13T02:35:06Z"
+    "sha256": "1831975294f46ff67a002d2973eb31cd0dc897ba653bcb5f1dc88bce8a9d895a",
+    "last_updated": "2026-12-11T00:28:16Z"
   },
   "pinentry": {
     "version": "1.3.3",
