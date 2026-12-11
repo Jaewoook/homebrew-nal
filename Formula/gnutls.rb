@@ -94,6 +94,12 @@ class Gnutls < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gnutls.3.8.14"
+    rebuild 1
+    sha256 sequoia: "e4ed8be61ed81d528d4e80520f3c3eda6e30e6f288fae49ff5d711a2bdc3f959"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "texinfo" => :build
   depends_on "jaewoook/nal/ca-certificates" => :no_linkage
