@@ -8,6 +8,12 @@ class Libunistring < Formula
   license any_of: ["GPL-2.0-or-later", "LGPL-3.0-or-later"]
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libunistring.1.5"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "dba3fc79a532d732fcb2895bde2e153d55355665e70abafa78cee3d7656f7637"
+  end
+
   deny_network_access!
 
   def install
