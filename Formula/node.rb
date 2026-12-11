@@ -65,9 +65,10 @@ end
 class Node < Formula
   desc "Open-source, cross-platform JavaScript runtime environment"
   homepage "https://nodejs.org/"
-  url "https://nodejs.org/dist/v26.12.1/node-v26.12.1.tar.xz"
-  sha256 "053e3b296859b6d8d93f99ef97fa9cec1c4ee171c72968100c649978c1dbd38c"
+  url "https://nodejs.org/dist/v26.15.0/node-v26.15.0.tar.xz"
+  sha256 "b41e7fba2d7ecb25d3a6155bb6a4308023ac1df783e05ae078d3e24340235f4b"
   license "MIT"
+  compatibility_version 1
   head "https://github.com/nodejs/node.git", branch: "main"
 
   livecheck do
@@ -75,12 +76,7 @@ class Node < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/node.26.12.1"
-    rebuild 1
-    sha256 sequoia: "be577183a78a205ebd39e2bda0f3579c33548b6ccddf7a296f45449d27bfa302"
-  end
-
+  depends_on "highway" => :build
   depends_on "pkgconf" => :build
   depends_on "python@3.15" => :build
   depends_on "rust" => :build
@@ -89,7 +85,7 @@ class Node < Formula
   depends_on "jaewoook/nal/brotli"
   depends_on "jaewoook/nal/c-ares"
   depends_on "jaewoook/nal/hdrhistogram_c"
-  depends_on "jaewoook/nal/icu4c@78"
+  depends_on "jaewoook/nal/icu4c@79"
   depends_on "jaewoook/nal/libffi" # System `libffi` is missing some definitions used by node
   depends_on "jaewoook/nal/libnghttp2"
   depends_on "jaewoook/nal/libuv"
@@ -107,11 +103,9 @@ class Node < Formula
 
   on_macos do
     depends_on "llvm" => :build if DevelopmentTools.clang_build_version <= 1699
-    depends_on "jaewoook/nal/highway"
   end
 
   on_linux do
-    depends_on "highway" => :build
     depends_on "zlib-ng-compat"
   end
 
@@ -133,8 +127,8 @@ class Node < Formula
   # We track major/minor from upstream Node releases.
   # We will accept *important* npm patch releases when necessary.
   resource "npm" do
-    url "https://registry.npmjs.org/npm/-/npm-11.20.0.tgz"
-    sha256 "d1a92f40e6c407b84c3a00c3cf978a10b24fd42f153c527e2016cef7bb34a483"
+    url "https://registry.npmjs.org/npm/-/npm-11.21.3.tgz"
+    sha256 "ee5fc68e724c4bdba38db9d96d9c661d4e736e4be7001ae44d2fbbaa52159514"
 
     livecheck do
       url "https://raw.githubusercontent.com/nodejs/node/refs/tags/v#{LATEST_VERSION}/deps/npm/package.json"
@@ -151,6 +145,13 @@ class Node < Formula
     ENV["PYTHON"] = python3
     # simdjson 5 `key_selector` uses `throw` in consteval, which clang <= 20 rejects with -fno-exceptions
     ENV.append "CXXFLAGS", "-DSIMDJSON_CONCEPT_DISABLED"
+    # highway's SVE code fails to compile with GCC when building for the host CPU
+    if OS.linux? && Hardware::CPU.arm?
+      ENV["HOMEBREW_OPTFLAGS"] = Hardware::CPU.optimization_flags.fetch(Hardware.oldest_cpu)
+    end
+    # Reduce overlinking to abseil to improve load performance
+    # Remove linkage to highway
+    ENV.append "LDFLAGS", "-Wl,-dead_strip_dylibs" if OS.mac?
 
     # Ensure Homebrew deps are used
     rm_r(["deps/icu-small", "deps/npm"])
