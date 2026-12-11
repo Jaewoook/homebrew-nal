@@ -15,6 +15,12 @@ class Icu4cAT78 < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/icu4c@78.78.3_1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "d97732fe64aedaf93b1b57704baa386b0b5a54d94b4538aa3bc81587793b83d9"
+  end
+
   keg_only :versioned_formula
 
   deprecate! date: "2026-10-30", because: :versioned_formula
