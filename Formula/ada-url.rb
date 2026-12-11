@@ -65,18 +65,12 @@ end
 class AdaUrl < Formula
   desc "WHATWG-compliant and fast URL parser written in modern C++"
   homepage "https://ada-url.com"
-  url "https://github.com/ada-url/ada/archive/refs/tags/v4.0.0.tar.gz"
-  sha256 "6d6c7ef7dd2e329320d34eb2ab29ccdc879ee3935af9dfb894a6640e58dc381d"
+  url "https://github.com/ada-url/ada/archive/refs/tags/v4.1.1.tar.gz"
+  sha256 "ed818cfe260ec063e1f1d93fdafca4d158162ba515369bef085adc366a03a41c"
   license any_of: ["Apache-2.0", "MIT"]
   revision 1
   compatibility_version 2
   head "https://github.com/ada-url/ada.git", branch: "main"
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/ada-url.4.0.0_1"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "47684ce769c6d67c527279d5ce6a1ab691f2d53362d483b16941427618167b09"
-  end
 
   depends_on "cmake" => :build
   depends_on "cxxopts" => :build
