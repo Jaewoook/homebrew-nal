@@ -78,6 +78,12 @@ class Libssh2 < Formula
     regex(/href=.*?libssh2[._-]v?(\d+(?:\.\d+)+)\./i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libssh2.1.11.1_7"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "f9e1ba3bdeeaa21f823750f258dbd67e742f19f2affb38089abb0a16c46c6324"
+  end
+
   head do
     url "https://github.com/libssh2/libssh2.git", branch: "master"
 
