@@ -21,6 +21,12 @@ class Go < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/go.1.27.5"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "0059ef993d63fe323a31892377dc959ee2d2b9e58b16060aa5a8fe3f79e994e4"
+  end
+
   on_macos do
     depends_on macos: :monterey
   end
