@@ -1,18 +1,14 @@
 class Llhttp < Formula
   desc "Port of http_parser to llparse"
   homepage "https://llhttp.org/"
-  url "https://github.com/nodejs/llhttp/archive/refs/tags/release/v9.4.3.tar.gz"
-  sha256 "1eb813c7437b31a87496a1cd3ed79f00746720f5e7e29c79b42c02cb69f36c39"
+  url "https://github.com/nodejs/llhttp/archive/refs/tags/release/v9.5.0.tar.gz"
+  sha256 "956d68fbe263eecd774aadc4e8880fdb380526f712745ab4ee1402d251a3b362"
   license "MIT"
-  compatibility_version 2
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/llhttp.9.4.3"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "270829c2cc2a8d8ebf113d2ad0e4c83edf7fadfbe9ce05f5ec462ff514d80336"
-  end
+  compatibility_version 3
 
   depends_on "cmake" => :build
+
+  deny_network_access!
 
   def install
     system "cmake", "-S", ".", "-B", "build", *std_cmake_args

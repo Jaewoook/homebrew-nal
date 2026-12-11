@@ -186,10 +186,10 @@
     "is_dependency": true
   },
   "llhttp": {
-    "version": "9.4.3",
+    "version": "9.5.0",
     "revision": 0,
-    "sha256": "c350783b1d18a450727e6288d2ce055559e77a1e6dcd03bb9ab5a03d46fdb150",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "bc83ba4580abeda84cd52de46493aac2730dc1a748d007e555988d85fd24c785",
+    "last_updated": "2026-12-11T00:28:22Z",
     "is_dependency": true
   },
   "merve": {
