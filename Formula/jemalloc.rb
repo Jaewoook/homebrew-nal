@@ -6,6 +6,12 @@ class Jemalloc < Formula
   license "BSD-2-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/jemalloc.5.4.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "06391fac8042118e8ec137685220820e416fdfb096c811d1ff72b36b14f20312"
+  end
+
   head do
     url "https://github.com/jemalloc/jemalloc.git", branch: "dev"
 
