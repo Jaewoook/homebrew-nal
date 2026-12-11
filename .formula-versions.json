@@ -99,10 +99,10 @@
     "last_updated": "2026-10-25T12:29:36Z"
   },
   "ffmpeg": {
-    "version": "9.0.2",
-    "revision": 1,
-    "sha256": "1f3e7264a319af3096a9487b6847cf8dc1f888c7798a66b5f91bde1459a7a421",
-    "last_updated": "2026-10-13T23:56:33Z"
+    "version": "9.1",
+    "revision": 0,
+    "sha256": "055aea31f14cb42027de6d24ceb38ae4cfd9102892ab26bf8bfa23797f91bee5",
+    "last_updated": "2026-12-11T00:28:10Z"
   },
   "node": {
     "version": "26.12.1",
