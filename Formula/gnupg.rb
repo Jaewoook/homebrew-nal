@@ -82,6 +82,12 @@ class Gnupg < Formula
     regex(/The current version of GnuPG is v?(\d+(?:\.\d+)+)\. /i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gnupg.2.5.24_1"
+    rebuild 1
+    sha256 sequoia: "a0de2a6dd3675428d97209de69cebc266086945d53e366ac8e87ee397cb74759"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/gnutls"
   depends_on "jaewoook/nal/libassuan"
