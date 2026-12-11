@@ -7,6 +7,12 @@ class Utf8proc < Formula
   compatibility_version 1
   head "https://github.com/JuliaStrings/utf8proc.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/utf8proc.2.12.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "0526f079e0eb34175b9ca5ed4d3a187161e87f1c71d449a94155a95fcce37d75"
+  end
+
   depends_on "cmake" => :build
 
   deny_network_access!
