@@ -82,6 +82,12 @@ class LittleCms2 < Formula
     regex(/Little\s*CMS\s+v?(\d+(?:\.\d+)+)\s+released/im)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/little-cms2.2.20"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "074e5215145c54bc244c263c2872505bfb00458a6fa0014fd6aa8dfb2482866c"
+  end
+
   depends_on "jaewoook/nal/jpeg-turbo"
   depends_on "jaewoook/nal/libtiff"
 
