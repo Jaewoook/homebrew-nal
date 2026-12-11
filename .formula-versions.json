@@ -117,10 +117,10 @@
     "last_updated": "2026-10-19T16:58:07Z"
   },
   "rust": {
-    "version": "1.99.1",
+    "version": "1.100.1",
     "revision": 0,
-    "sha256": "b3e6ec47bc327e7d9f132be8b5ee880b64e8128ef3eedb70459677bdedabd18a",
-    "last_updated": "2026-10-20T13:09:11Z"
+    "sha256": "e9801622f35e6007f9ecc3ce1d07a6a4aefdb0b96c4154b07fa58e64a6bc0561",
+    "last_updated": "2026-12-11T00:28:27Z"
   },
   "abseil": {
     "version": "20260817.0",
