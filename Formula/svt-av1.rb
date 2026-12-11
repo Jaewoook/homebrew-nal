@@ -12,6 +12,12 @@ class SvtAv1 < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/svt-av1.4.3.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "bd63904c459040b9b0c750ebd1834f9633b1d77e174c77014de587067e39cf8c"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
