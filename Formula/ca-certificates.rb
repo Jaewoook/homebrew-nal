@@ -11,6 +11,11 @@ class CaCertificates < Formula
     regex(/href=.*?cacert[._-](\d{4}-\d{2}-\d{2})\.pem/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/ca-certificates.2026-12-03"
+    sha256 cellar: :any_skip_relocation, all: "e1aab6afe1de59785c1f8ae904b26146abab439ff21954bc3bca35002c5b2eac"
+  end
+
   deny_network_access!
 
   EXCLUDED_SPKI_HASHES = %w[
