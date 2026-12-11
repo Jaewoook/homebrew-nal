@@ -16,6 +16,12 @@ class JpegTurbo < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/jpeg-turbo.3.2.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "5904112f3360fd9bcef71f7615acead13ae85ee018df5b8d0a30470f17317ce9"
+  end
+
   depends_on "cmake" => :build
 
   on_intel do
