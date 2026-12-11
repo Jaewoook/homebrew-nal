@@ -83,6 +83,12 @@ class Zstd < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/zstd.1.6.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "364b4eff85c9d7083c3319682cecee3525bf85699ac9211a1505fe54ad46e172"
+  end
+
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/lz4"
   depends_on "jaewoook/nal/xz"
