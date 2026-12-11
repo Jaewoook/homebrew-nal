@@ -7,6 +7,11 @@ class Libtasn1 < Formula
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libtasn1.4.21.0"
+    sha256 cellar: :any, sonoma: "71c5d144fdce79e4cfe7bbd5863da5171a13d892a26475c5ea183e7e3ef21d8f"
+  end
+
   deny_network_access!
 
   def install
