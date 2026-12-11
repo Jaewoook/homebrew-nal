@@ -200,10 +200,10 @@
     "is_dependency": true
   },
   "nbytes": {
-    "version": "0.1.4",
+    "version": "0.1.5",
     "revision": 0,
-    "sha256": "4a9bcd2f22e7eb248a0f13666abddea849eda49241b2e10c91c2cdc692d7ff3d",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "aafadb062b3ce22f05a8df2410b94530b5eded8fa097d78218f0a6615a36c9e5",
+    "last_updated": "2026-12-11T00:28:24Z",
     "is_dependency": true
   },
   "openssl@4": {
