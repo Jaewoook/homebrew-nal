@@ -256,10 +256,10 @@
     "is_dependency": true
   },
   "libffi": {
-    "version": "3.8.0",
+    "version": "3.8.3",
     "revision": 0,
-    "sha256": "312e209812b3b223dad00b6828149fd61fd593008c2da785f486bc6556c24962",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "eda14675d2ba934233d2190933e4dd4ebc7c0581f1d7819938aada31a40b6805",
+    "last_updated": "2026-12-11T00:28:19Z",
     "is_dependency": true
   },
   "libnghttp2": {
