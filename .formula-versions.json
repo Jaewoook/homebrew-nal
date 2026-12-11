@@ -214,10 +214,10 @@
     "is_dependency": true
   },
   "ca-certificates": {
-    "version": "2026-10-20",
+    "version": "2026-12-03",
     "revision": 0,
-    "sha256": "9ab7357a196f81debab6271c9267e8dbb78834feb84816dea9c191b91c423ac3",
-    "last_updated": "2026-10-23T05:12:13Z",
+    "sha256": "4d89d5d385227dcb23a38aa2bacc744f9799d5f990bed31c86877e91b5172554",
+    "last_updated": "2026-12-11T00:28:08Z",
     "is_dependency": true
   },
   "simdjson": {
