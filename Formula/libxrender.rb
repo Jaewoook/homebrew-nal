@@ -70,6 +70,12 @@ class Libxrender < Formula
   license "MIT"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libxrender.0.9.13"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "d4405c1fa5966bac5b7d44dd059250ae66092113b88f52c6d3d07ff6c12eb629"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/libx11"
   depends_on "jaewoook/nal/xorgproto"
