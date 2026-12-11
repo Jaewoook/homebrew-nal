@@ -76,6 +76,12 @@ class Webp < Formula
     regex(/libwebp[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/webp.1.6.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "3837b555ee04d3984c3a405ae2cbe76382eb5ac11d0e31fc4c3c6b23179119ac"
+  end
+
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/giflib"
   depends_on "jaewoook/nal/jpeg-turbo"
