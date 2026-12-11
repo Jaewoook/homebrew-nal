@@ -76,6 +76,12 @@ class OpensslAT4 < Formula
     regex(/href=.*?openssl[._-]v?(4(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/openssl@4.4.1.1"
+    rebuild 1
+    sha256 sequoia: "37ee14be18199f5a0b3834e1edc6399bf8e0bf1842c22e5a41565918c4e36bde"
+  end
+
   depends_on "jaewoook/nal/ca-certificates" => :no_linkage
 
   uses_from_macos "perl" => :build
