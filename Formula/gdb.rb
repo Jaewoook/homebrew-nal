@@ -73,6 +73,12 @@ class Gdb < Formula
   compatibility_version 1
   head "https://sourceware.org/git/binutils-gdb.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gdb.18.1_1"
+    rebuild 1
+    sha256 sequoia: "32614a6f45fed83489a183f4c2aec328ae09a54fbf2543a0f4de8e9dc18dc620"
+  end
+
   depends_on "pkgconf" => :build
   depends_on "texinfo" => :build
   depends_on "jaewoook/nal/gmp"
