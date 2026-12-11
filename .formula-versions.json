@@ -20,10 +20,10 @@
     "is_dependency": true
   },
   "gh": {
-    "version": "2.102.0",
+    "version": "2.106.1",
     "revision": 0,
-    "sha256": "a55e1dbfe432c75de79a0eae6baa6294941a603e22789465084b7ce639e2a3ef",
-    "last_updated": "2026-10-13T02:35:01Z"
+    "sha256": "1bab29e4a34414ed5636d940709719ad0e7b6ef6d8f9b37ef1781862ed8bcd4a",
+    "last_updated": "2026-12-11T00:28:13Z"
   },
   "gnupg": {
     "version": "2.5.24",
