@@ -75,6 +75,12 @@ class Libgcrypt < Formula
     regex(/href=.*?libgcrypt[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libgcrypt.1.12.5"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "ced43b7b975d28c6bc8c8b1ab86227d11f5fd965c9acb5b617783f557ea371f0"
+  end
+
   depends_on "jaewoook/nal/libgpg-error"
 
   deny_network_access!
