@@ -14,6 +14,12 @@ class Gmp < Formula
     regex(/href=.*?gmp[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gmp.6.3.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "b0f6d17aa7742dff63e03006716010cb7c95de28fd69ce186b54021a8c2381a6"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
