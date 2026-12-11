@@ -79,6 +79,12 @@ class Sqlite < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/sqlite.3.55.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "a50fa24db775f34f097c9ab0e4f4a2ceae2108d615aa7d1bd8969e02bcf16856"
+  end
+
   keg_only :provided_by_macos
 
   depends_on "jaewoook/nal/readline"
