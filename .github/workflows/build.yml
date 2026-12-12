@@ -125,7 +125,13 @@ jobs:
           FORCE_SOURCE_BUILD: ${{ (github.event_name == 'workflow_dispatch' && inputs.force_source_build == true) && 'true' || 'false' }}
           SKIP_LINKAGE_CHECK: ${{ (github.event_name == 'workflow_dispatch' && inputs.skip_linkage_check == true) && 'true' || 'false' }}
           MIN_FREE_DISK_GB: '20'
-        run: bash scripts/build_bottle.sh "$FORMULA_NAME"
+          # Show early compiler errors even when parallel jobs finish much later.
+          HOMEBREW_FAIL_LOG_LINES: '1000000'
+        run: |
+          # Keep this Intel packages index independent of ARM cache cleanup.
+          HOMEBREW_CACHE=$(mktemp -d "$RUNNER_TEMP/intel-brew.XXXXXXXX")
+          export HOMEBREW_CACHE
+          bash scripts/build_bottle.sh "$FORMULA_NAME"
 
       - name: Commit updated formula bottle block locally
         id: commit

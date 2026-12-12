@@ -70,7 +70,7 @@ case "$1" in
       exit 1
     fi
     if [[ "$code" == *"fetch_packages_api"* ]]; then
-      exit 0
+      exit "${MOCK_CACHE_RC:-0}"
     fi
     if [[ "$code" == *"recursive_dependencies"* ]]; then
       if [[ "$code" == *"bottled?"* ]]; then
@@ -150,7 +150,21 @@ case "$1" in
     bf="${@: -1}"
     bf="${bf##*/}"
     touch "${bf}--1.0.0.sequoia.bottle.json"
-    printf '%s' "${MOCK_BOTTLE_PAYLOAD:-0123456789}" > "${bf}--1.0.0.sequoia.bottle.tar.gz"
+    archive="${bf}--1.0.0.sequoia.bottle.tar.gz"
+    case "${MOCK_BOTTLE_ERROR:-}" in
+      gzip)
+        if [ "$(grep -c '^bottle --root-url' "$BREW_LOG")" -eq 1 ]; then
+          echo partial > "$archive"
+          echo "buffer error" >&2
+          echo "gzip.rb:48:in Zlib::GzipWriter#write" >&2
+          exit 1
+        fi
+        test ! -f "$archive"
+        ;;
+      other) exit 7 ;;
+      corrupt) echo invalid > "$archive"; exit 0 ;;
+    esac
+    printf '%s' "${MOCK_BOTTLE_PAYLOAD:-0123456789}" | gzip -c > "$archive"
     exit 0
     ;;
   linkage)
@@ -217,7 +231,7 @@ reset_case() {
   export MOCK_ALL_DEPS_BOTTLED=0
   export MOCK_ALL_DEPS_CRASH=0
   export MOCK_CONFLICT_DETECT_FAIL=0
-  unset MIN_FREE_DISK_GB HOMEBREW_CELLAR SKIP_LINKAGE_CHECK STRICT_LINKAGE MOCK_LINKAGE_TEST_FAIL MOCK_LINKAGE_STRICT_FAIL MOCK_LINKAGE_OUTPUT MAX_BOTTLE_SIZE_BYTES MOCK_BOTTLE_PAYLOAD MOCK_CELLAR_PATH
+  unset MOCK_BOTTLE_ERROR MIN_FREE_DISK_GB HOMEBREW_CELLAR SKIP_LINKAGE_CHECK STRICT_LINKAGE MOCK_LINKAGE_TEST_FAIL MOCK_LINKAGE_STRICT_FAIL MOCK_LINKAGE_OUTPUT MAX_BOTTLE_SIZE_BYTES MOCK_BOTTLE_PAYLOAD MOCK_CELLAR_PATH
 }
 
 echo "=== Test 1: Links unlinked deps before --only-dependencies & build, unlinks after build before restore ==="
@@ -1089,7 +1103,7 @@ echo "Test 18 passed!"
 
 echo "=== Test 19: End-to-end MAX_BOTTLE_SIZE_BYTES guard accepts within-limit and aborts oversized bottles ==="
 reset_case
-export MAX_BOTTLE_SIZE_BYTES=20
+export MAX_BOTTLE_SIZE_BYTES=100
 export MOCK_BOTTLE_PAYLOAD="0123456789"
 if ! (cd "$WORK_DIR" && env -u GITHUB_ACTIONS SKIP_HOST_RESTORE=true bash "$BUILD_SCRIPT" demo >/dev/null 2>&1); then
   echo "Assertion failed: build_bottle.sh should accept bottle within MAX_BOTTLE_SIZE_BYTES" >&2
@@ -1112,5 +1126,31 @@ if ! printf '%s\n' "$oversized_out" | grep -q "exceeds the maximum supported Git
   exit 1
 fi
 echo "Test 19 passed!"
+
+echo "=== Test 20: Retry only GzipWriter buffer errors and reject corrupt output ==="
+reset_case
+(cd "$WORK_DIR" && MOCK_BOTTLE_ERROR=gzip SKIP_HOST_RESTORE=true bash "$BUILD_SCRIPT" demo)
+test "$(grep -c '^bottle --root-url' "$BREW_LOG")" -eq 2
+gzip -t "$WORK_DIR/demo-1.0.0.sequoia.bottle.tar.gz"
+for failure in other corrupt; do
+  reset_case
+  if (cd "$WORK_DIR" && MOCK_BOTTLE_ERROR="$failure" SKIP_HOST_RESTORE=true bash "$BUILD_SCRIPT" demo); then
+    echo "Unexpected success for $failure" >&2
+    exit 1
+  fi
+  test "$(grep -c '^bottle --root-url' "$BREW_LOG")" -eq 1
+  ! grep -q '^bottle --merge' "$BREW_LOG" || exit 1
+done
+
+echo "=== Test 21: Cache errors stop the build before changing kegs ==="
+reset_case
+if (cd "$WORK_DIR" && MOCK_CACHE_RC=1 SKIP_HOST_RESTORE=true bash "$BUILD_SCRIPT" demo); then
+  echo "Expected API cache preparation failure" >&2
+  exit 1
+fi
+if grep -Eq '^(uninstall|install) ' "$BREW_LOG"; then
+  echo "Unexpected keg changes after cache failure" >&2
+  exit 1
+fi
 
 echo "All build_bottle tests passed!"

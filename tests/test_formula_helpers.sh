@@ -277,6 +277,24 @@ if [ -e "$MISSING_RB" ]; then
   echo "Assertion failed: failed fetch_upstream_formula must not leave destination file behind" >&2
   exit 1
 fi
+# Upstream sync must preserve Intel fixes without duplicating them on re-fetch.
+for name in python@3.15 simdutf rust; do
+  src="$MOCK_UPSTREAM/Formula/$name.rb"
+  case "$name" in
+    python@3.15) echo '  depends_on "mpdecimal"' > "$src" ;;
+    rust) echo '    ENV["LIBGIT2_NO_VENDOR"] = "1"' > "$src" ;;
+    simdutf) echo '      -DSIMDUTF_BENCHMARKS=ON' > "$src" ;;
+  esac
+  fetch_upstream_formula "$name" "file://$MOCK_UPSTREAM" "$FETCHED_RB" >/dev/null
+  case "$name" in
+    python@3.15) grep -q '^  depends_on "gettext"$' "$FETCHED_RB" ;;
+    rust) grep -Fq 'ENV["PKG_CONFIG"] = dep("pkgconf").opt_bin/"pkg-config"' "$FETCHED_RB" ;;
+    simdutf) grep -Fq 'ICU_UC_LIBRARY_RELEASE=#{dep("icu4c").opt_lib}/libicuuc.dylib' "$FETCHED_RB" ;;
+  esac
+  cp "$FETCHED_RB" "$src"
+  fetch_upstream_formula "$name" "file://$MOCK_UPSTREAM" "$FETCHED_RB" >/dev/null
+  cmp "$src" "$FETCHED_RB"
+done
 echo "Test 7 passed!"
 
 echo "=== Test 8: strip_non_tap_bottle_block strips upstream bottle blocks and preserves homebrew-nal bottles ==="

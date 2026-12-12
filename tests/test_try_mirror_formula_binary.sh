@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 export SKIP_HOST_RESTORE=true
+# Always use the mocked Intel Cellar, even from a Homebrew login shell.
+unset HOMEBREW_CELLAR
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIRROR_HELPER="${SCRIPT_DIR}/scripts/try_mirror_formula_binary.sh"

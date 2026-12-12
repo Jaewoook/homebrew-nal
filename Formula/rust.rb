@@ -170,6 +170,12 @@ class Rust < Formula
     ENV["OPENSSL_DIR"] = dep("openssl").opt_prefix
 
     ENV["LIBGIT2_NO_VENDOR"] = "1"
+    ENV["PKG_CONFIG"] = dep("pkgconf").opt_bin/"pkg-config"
+    %w[libgit2 libssh2 openssl].each do |name|
+      ENV.prepend_path "PKG_CONFIG_PATH", dep(name).opt_lib/"pkgconfig"
+    end
+    ENV.append_path "PKG_CONFIG_PATH", ENV["PKG_CONFIG_LIBDIR"] if ENV["PKG_CONFIG_LIBDIR"]
+    system ENV["PKG_CONFIG"], "--print-errors", "--cflags", "--libs", "libgit2"
     ENV["LIBSQLITE3_SYS_USE_PKG_CONFIG"] = "1"
     ENV["LIBSSH2_SYS_USE_PKG_CONFIG"] = "1"
 

@@ -39,7 +39,7 @@ fetch_upstream_formula() {
     return 1
   fi
 
-  if ! PYTHONPATH="${_NAL_UPSTREAM_LIB_DIR}${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$tmp" "$dest" <<'PY'
+  if ! PYTHONPATH="${_NAL_UPSTREAM_LIB_DIR}${PYTHONPATH:+:${PYTHONPATH}}" python3 -B - "$tmp" "$dest" "$name" <<'PY'
 import sys
 from ruby_dsl import sanitize_upstream_formula
 
@@ -47,7 +47,7 @@ src_path, dst_path = sys.argv[1:3]
 with open(src_path, "r", encoding="utf-8") as f:
     content = f.read()
 
-sanitized = sanitize_upstream_formula(content)
+sanitized = sanitize_upstream_formula(content, sys.argv[3])
 with open(dst_path, "w", encoding="utf-8") as f:
     f.write(sanitized)
 PY

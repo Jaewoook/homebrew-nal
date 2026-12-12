@@ -92,6 +92,8 @@ class Simdutf < Formula
       -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON
       -DCPM_LOCAL_PACKAGES_ONLY=ON
       -DPython3_EXECUTABLE=#{which("python3")}
+      -DICU_INCLUDE_DIR=#{dep("icu4c").opt_include}
+      -DICU_UC_LIBRARY_RELEASE=#{dep("icu4c").opt_lib}/libicuuc.dylib
       -DSIMDUTF_BENCHMARKS=ON
       -DSIMDUTF_CXX_STANDARD=20
     ]

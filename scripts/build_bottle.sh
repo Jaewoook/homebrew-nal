@@ -37,10 +37,12 @@ TEMP_LINKED_DEPS=()
 TEMP_UNLINKED_CONFLICTS=()
 RESTORE_HOST_STATE_ON_EXIT="false"
 CLEANUP_DONE="false"
+BOTTLE_STAGE=""
 
 cleanup_on_exit() {
   [ "$CLEANUP_DONE" = "true" ] && return 0
   CLEANUP_DONE="true"
+  if [ -n "$BOTTLE_STAGE" ]; then rm -rf -- "$BOTTLE_STAGE"; fi
 
   local dep
   for dep in ${TEMP_LINKED_DEPS[@]+"${TEMP_LINKED_DEPS[@]}"}; do
@@ -300,6 +302,9 @@ if [ "${FORCE_SOURCE_BUILD:-false}" != "true" ] && [ -f "${SCRIPT_DIR}/try_mirro
   rm -f -- *.bottle*.tar.gz *.bottle.json *.tar.gz
 fi
 
+# Fetch outside the dependency sandbox, which cannot open API download locks.
+"$BREW_BIN" ruby -e 'require "api/internal"; Homebrew::API::Internal.fetch_packages_api!'
+
 # Check if target version is already built in the Cellar
 NEEDS_INSTALL=1
 if "$BREW_BIN" ruby -e '
@@ -331,9 +336,6 @@ else
     "$BREW_BIN" uninstall --ignore-dependencies "$FORMULA_NAME" || true
   fi
 fi
-
-# Pre-warm Homebrew API packages cache outside sandbox to avoid sandbox network errors during linkage fix
-"$BREW_BIN" ruby -e 'Homebrew::API::Internal.fetch_packages_api! rescue nil' 2>/dev/null || true
 
 # Ensure installed non-keg-only dependencies are linked before --only-dependencies
 # in case --only-dependencies compiles an unbottled dependency from source
@@ -372,7 +374,27 @@ fi
 # Verify keg linkage completeness and detect /opt/homebrew (Apple Silicon) contamination
 verify_bottle_linkage "$FORMULA_NAME"
 
-"$BREW_BIN" bottle --root-url="https://github.com/Jaewoook/homebrew-nal/releases/download/${RELEASE_TAG}" --json "jaewoook/nal/$FORMULA_NAME"
+# A failed GzipWriter may leave a partial archive. Keep attempts separate
+# and only expose verified output to the merge and release steps.
+BOTTLE_STAGE=$(mktemp -d)
+for attempt in 1 2; do
+  dest="$BOTTLE_STAGE/$attempt"
+  mkdir "$dest"
+  if (cd "$dest" && "$BREW_BIN" bottle --root-url="https://github.com/Jaewoook/homebrew-nal/releases/download/${RELEASE_TAG}" --json "jaewoook/nal/$FORMULA_NAME") >"$dest/bottle.log" 2>&1; then
+    cat "$dest/bottle.log"
+    gzip -t "$dest/$FORMULA_NAME"--*.bottle*.tar.gz
+    mv "$dest/$FORMULA_NAME"--*.bottle*.tar.gz "$dest/$FORMULA_NAME"--*.bottle.json .
+    break
+  else
+    rc=$?
+    if [ "$attempt" -eq 1 ] && grep -q 'buffer error' "$dest/bottle.log" && grep -q 'Zlib::GzipWriter#write' "$dest/bottle.log"; then
+      echo "::warning::Gzip buffer error packaging $FORMULA_NAME. Retrying once from the verified keg."
+      continue
+    fi
+    cat "$dest/bottle.log" >&2
+    exit "$rc"
+  fi
+done
 
 merge_rc=0
 merge_and_normalize_bottle "$BREW_BIN" "$FORMULA_NAME" || merge_rc=$?

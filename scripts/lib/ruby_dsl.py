@@ -257,6 +257,30 @@ def strip_bottle_blocks(content, preserve_root_url_prefix=None, strip_no_autobum
     return "".join(out)
 
 
-def sanitize_upstream_formula(content):
-    """Strip upstream-only stanzas (`no_autobump!` and `bottle do ... end`) from a synced Formula."""
-    return strip_bottle_blocks(content, preserve_root_url_prefix=None, strip_no_autobump=True)
+def sanitize_upstream_formula(content, name=None):
+    """Remove upstream packaging metadata and apply Intel-specific adjustments."""
+    content = strip_bottle_blocks(content, preserve_root_url_prefix=None, strip_no_autobump=True)
+
+    # Apply Intel adjustments before extracting dependencies and qualifying tap names.
+    if name == "python@3.15" and not re.search(r'^  depends_on "(?:[^"]*/)?gettext"', content, re.M):
+        content = content.replace('  depends_on "mpdecimal"', '  depends_on "gettext"\n  depends_on "mpdecimal"', 1)
+    if name == "simdutf" and "-DICU_UC_LIBRARY_RELEASE=" not in content:
+        # The benchmark adds /opt/homebrew to CMAKE_LIBRARY_PATH even on Intel.
+        content = content.replace(
+            "      -DSIMDUTF_BENCHMARKS=ON\n",
+            '      -DICU_INCLUDE_DIR=#{dep("icu4c").opt_include}\n'
+            '      -DICU_UC_LIBRARY_RELEASE=#{dep("icu4c").opt_lib}/libicuuc.dylib\n'
+            "      -DSIMDUTF_BENCHMARKS=ON\n", 1,
+        )
+    if name == "rust" and 'ENV["PKG_CONFIG"]' not in content:
+        anchor = '    ENV["LIBGIT2_NO_VENDOR"] = "1"\n'
+        content = content.replace(
+            anchor,
+            anchor + '    ENV["PKG_CONFIG"] = dep("pkgconf").opt_bin/"pkg-config"\n'
+            '    %w[libgit2 libssh2 openssl].each do |name|\n'
+            '      ENV.prepend_path "PKG_CONFIG_PATH", dep(name).opt_lib/"pkgconfig"\n'
+            '    end\n'
+            '    ENV.append_path "PKG_CONFIG_PATH", ENV["PKG_CONFIG_LIBDIR"] if ENV["PKG_CONFIG_LIBDIR"]\n'
+            '    system ENV["PKG_CONFIG"], "--print-errors", "--cflags", "--libs", "libgit2"\n', 1,
+        )
+    return content

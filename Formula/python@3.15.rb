@@ -81,6 +81,7 @@ class PythonAT315 < Formula
 
   depends_on "pkgconf" => :build
   depends_on "jaewoook/nal/ca-certificates" => :no_linkage
+  depends_on "jaewoook/nal/gettext"
   depends_on "jaewoook/nal/mpdecimal"
   depends_on "jaewoook/nal/openssl@4"
   depends_on "jaewoook/nal/sqlite"
