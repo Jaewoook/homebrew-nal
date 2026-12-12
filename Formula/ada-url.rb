@@ -72,6 +72,12 @@ class AdaUrl < Formula
   compatibility_version 2
   head "https://github.com/ada-url/ada.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/ada-url.4.1.1_1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "f4a53442cadb90962459fefdf297154477246f26a0cc00d69d447c69f8b0089a"
+  end
+
   depends_on "cmake" => :build
   depends_on "cxxopts" => :build
   depends_on "jaewoook/nal/fmt"
