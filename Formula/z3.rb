@@ -13,6 +13,12 @@ class Z3 < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/z3.5.5.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "d9b7d9ebfc69badd202eeca080f266e774b7bc81a64e935d16a4b72191a7ee9e"
+  end
+
   depends_on "cmake" => :build
   # Has Python bindings but are supplementary to the main library
   # which does not need Python.
