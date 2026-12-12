@@ -147,6 +147,12 @@ class Rust < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/rust.1.100.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "e16230f6ab1d8d9b92b3f20aeaae605b2a088bfcda01d927749a4c9825f9b474"
+  end
+
   depends_on "jaewoook/nal/libgit2"
   depends_on "jaewoook/nal/libssh2"
   depends_on "jaewoook/nal/llvm"
