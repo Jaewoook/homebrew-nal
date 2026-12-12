@@ -75,6 +75,12 @@ class PythonAT315 < Formula
     regex(%r{href=.*?/Python[._-]v?(3\.15(?:\.\d+)*)\.t}i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/python@3.15.3.15.3"
+    rebuild 1
+    sha256 sequoia: "ad1c775386a1f8cf948d4df1fbc055f8222e34bee1ab996bdd4e7a3c9083930d"
+  end
+
   # https://devguide.python.org/versions/#versions
   deprecate! date: "2031-11-01", because: :deprecated_upstream
   disable! date: "2032-11-01", because: :deprecated_upstream
