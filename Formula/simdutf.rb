@@ -76,6 +76,12 @@ class Simdutf < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/simdutf.9.5.1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "2886533e1a98a3b53ecf77341038cebc5cefb242187c6bf93be0b94e42f9ffcd"
+  end
+
   depends_on "aklomp-base64" => :build
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/icu4c@79"
