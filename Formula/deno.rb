@@ -71,6 +71,12 @@ class Deno < Formula
   compatibility_version 1
   head "https://github.com/denoland/deno.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/deno.2.9.9"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "616b77a79828bcf5f52f8fee598f29e813ae0abb2884cb845322c0f7b28392f4"
+  end
+
   depends_on "cmake" => :build
   depends_on "lld" => :build
   depends_on "llvm" => :build
