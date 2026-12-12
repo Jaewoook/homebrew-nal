@@ -76,6 +76,12 @@ class Node < Formula
     regex(%r{href=["']?v?(\d+(?:\.\d+)+)/?["' >]}i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/node.26.15.0"
+    rebuild 1
+    sha256 sequoia: "4f0312ed09832d7b4daaa4cfcf7fdb035a032789bffacb93f14e214fafb5f260"
+  end
+
   depends_on "highway" => :build
   depends_on "pkgconf" => :build
   depends_on "python@3.15" => :build
