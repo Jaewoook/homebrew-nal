@@ -70,6 +70,12 @@ class Merve < Formula
   license "Apache-2.0"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/merve.1.2.3"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "ab6a0d0798e86cbc80fda9438578d6979c421ab879ed603f3c4a37d78e8345f4"
+  end
+
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/simdutf"
 
