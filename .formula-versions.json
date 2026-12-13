@@ -706,5 +706,11 @@
     "sha256": "33c17e9ef22bd95ddde1d67adf792e63c24109f0bfd3160c1f1011b20e186f63",
     "last_updated": "2026-12-11T00:28:56Z",
     "is_dependency": true
+  },
+  "cloudflared": {
+    "version": "2026.12.0",
+    "revision": 0,
+    "sha256": "16f4430c29193ecb55f16ceeaab6cb42437aeb48fad65a99b0759ec40f05986a",
+    "last_updated": "2026-12-13T06:19:08Z"
   }
 }
