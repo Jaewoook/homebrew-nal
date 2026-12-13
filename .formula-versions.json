@@ -718,5 +718,11 @@
     "revision": 0,
     "sha256": "f12a85beb3e6bb6025f1209f45eb4a40d3a483f99c7100e39bf63c2fbce6ca57",
     "last_updated": "2026-12-13T06:19:40Z"
+  },
+  "libyaml": {
+    "version": "0.2.7",
+    "revision": 0,
+    "sha256": "5b23661ef778a46a7b442363a41b0b5f495aba8e4d0e6364cbaaaa6472383a72",
+    "last_updated": "2026-12-13T06:21:35Z"
   }
 }
