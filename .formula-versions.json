@@ -712,5 +712,11 @@
     "revision": 0,
     "sha256": "16f4430c29193ecb55f16ceeaab6cb42437aeb48fad65a99b0759ec40f05986a",
     "last_updated": "2026-12-13T06:19:08Z"
+  },
+  "cmake": {
+    "version": "4.5.1",
+    "revision": 0,
+    "sha256": "f12a85beb3e6bb6025f1209f45eb4a40d3a483f99c7100e39bf63c2fbce6ca57",
+    "last_updated": "2026-12-13T06:19:40Z"
   }
 }
