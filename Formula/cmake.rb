@@ -17,6 +17,12 @@ class Cmake < Formula
     regex(/href=.*?cmake[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/cmake.4.5.1"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "7613bd53da7cd6b4bb08b1944658b8d63457a2e57e03192da6ec7f42133571ec"
+  end
+
   uses_from_macos "ncurses"
 
   on_linux do
