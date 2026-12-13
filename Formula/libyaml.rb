@@ -11,6 +11,12 @@ class Libyaml < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libyaml.0.2.7"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "caa02ecb5736e6269a9026e9c270a6faf59a1cc36c48cce5bf9cf17130039a93"
+  end
+
   depends_on "autoconf" => :build
   depends_on "automake" => :build
   depends_on "libtool" => :build
