@@ -1,12 +1,27 @@
-# homebrew-nal
-
 <p align="center">
-  <img src=".github/assets/hero-banner.jpg" alt="homebrew-nal — Prebuilt Homebrew Bottles for macOS Intel (x86_64)" width="100%">
+  <img src=".github/assets/logo.svg" alt="homebrew-nal logo" width="96">
 </p>
 
-A custom [Homebrew](https://brew.sh/) tap providing automated upstream syncing and prebuilt binary bottles for **macOS Intel (`x86_64`)**.
+<h1 align="center">homebrew-nal</h1>
 
-🌐 **Package Registry**: [https://homebrew-nal.jaewook.dev](https://homebrew-nal.jaewook.dev)
+<p align="center">
+  A custom <a href="https://brew.sh/">Homebrew</a> tap providing automated upstream syncing and prebuilt binary bottles for <strong>macOS Intel (<code>x86_64</code>)</strong>.
+</p>
+
+<p align="center">
+  <a href="https://homebrew-nal.jaewook.dev"><strong>🌐 Package Registry</strong></a> ·
+  <a href="https://github.com/Jaewoook/homebrew-nal/actions/workflows/build.yml"><strong>⚙️ Build Logs</strong></a> ·
+  <a href="#security--trust-model"><strong>🔒 Security &amp; Trust</strong></a> ·
+  <a href="ARCHITECTURE.md"><strong>📐 Architecture</strong></a>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-banner-dark.png">
+    <source media="(prefers-color-scheme: light)" srcset=".github/assets/hero-banner-light.png">
+    <img src=".github/assets/hero-banner-dark.png" alt="homebrew-nal — Prebuilt Homebrew Bottles for macOS Intel (x86_64)" width="100%">
+  </picture>
+</p>
 
 ---
 
@@ -36,6 +51,20 @@ Without prebuilt bottles, running `brew install` for massive developer packages 
 </p>
 
 **`homebrew-nal`** solves this by maintaining a dedicated self-hosted macOS Intel builder that continuously mirrors upstream `homebrew-core`, packages prebuilt binary bottles, and pours them instantly on your Mac with **zero source compilation**.
+
+### Typical Install Time Comparison (Intel Mac `x86_64`)
+
+| Formula | `homebrew/core` (Source Build) | `jaewoook/nal` (Prebuilt Bottle Pour) | Disk Overhead Saved |
+| :--- | :--- | :--- | :--- |
+| **`llvm`** | ~2–4 hours | **~5–15 seconds** | ~20+ GB build artifacts |
+| **`gcc`** | ~1.5–3 hours | **~5–15 seconds** | ~10+ GB build artifacts |
+| **`rust`** | ~1–2 hours | **~5–10 seconds** | ~10+ GB build artifacts |
+| **`node`** | ~30–60 minutes | **~2–5 seconds** | ~4+ GB build artifacts |
+| **`ffmpeg`** | ~20–45 minutes (+ codec deps) | **~2–5 seconds** | ~3+ GB build artifacts |
+| **`go`** | ~10–20 minutes | **~2–5 seconds** | ~2+ GB build artifacts |
+
+> [!NOTE]
+> Source compile times are typical estimates on 4–8 core Intel Macs (varies by CPU and thermal throttling). Bottle pour times reflect local extraction/linking after download; total wall-clock time depends on your network speed.
 
 ---
 
@@ -161,6 +190,20 @@ flowchart LR
 
     Upstream --> Builder --> Client
 ```
+
+---
+
+## Security & Trust Model
+
+Installing prebuilt binaries from any third-party Homebrew tap requires informed trust. `homebrew-nal` is designed to keep every step transparent and auditable:
+
+- **Public Build Logs**: Every bottle is built and published via [`.github/workflows/build.yml`](.github/workflows/build.yml). All workflow runs, build commands, and linkage checks are publicly inspectable in [GitHub Actions](https://github.com/Jaewoook/homebrew-nal/actions/workflows/build.yml).
+- **Upstream Recipes & Auditable Patches**: Formulas are synced automatically from upstream `homebrew/homebrew-core` (and `homebrew/homebrew-cask`). Any Intel-specific build fixes are stored explicitly in [`Patches/`](Patches/) rather than applied silently.
+- **Checksum & Linkage Verification**:
+  - Every bottle block embeds a `sha256` digest verified by Homebrew prior to extraction.
+  - Post-build CI verifies `brew linkage` and checks for `/opt/homebrew` contamination so bottles strictly target Intel `/usr/local`.
+- **Signed Bot Commits & Runner Isolation**: Automated bottle commits are pushed by `NAL Bot` with GPG signing, the build host restores clean package state between runs, and self-hosted runner workflows never execute on untrusted `pull_request` / `pull_request_target` triggers.
+- **Trust Boundary & Self-Hosting**: Using this tap means trusting the maintainer's GitHub repository and self-hosted build host. If your environment prohibits third-party binaries, you can fork this repo and run your own private Intel bottle builder using **[HOST_SETUP.md](HOST_SETUP.md)**.
 
 ---
 
