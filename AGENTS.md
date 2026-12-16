@@ -20,8 +20,8 @@ Approval covers the agreed scope. If the work needs to expand, explain the chang
 
 ## Verification
 
-- Run `scripts/verify --list` to inspect the affected check plan, then run `scripts/verify`. It includes changes since the merge base with `origin/main` when present, plus staged, unstaged, and untracked changes.
-- Run `scripts/verify --all` for the complete suite. Use `--base <ref>` to select another merge base, or repeat `--check` to limit checks to `shell`, `yaml`, `workflow`, `ruby`, `json`, `python`, `gitleaks`, or `test`.
+- Run `tools/verify --list` to inspect the affected check plan, then run `tools/verify`. It includes changes since the merge base with `origin/main` when present, plus staged, unstaged, and untracked changes.
+- Run `tools/verify --all` for the complete suite. Use `--base <ref>` to select another merge base, or repeat `--check` to limit checks to `shell`, `yaml`, `workflow`, `ruby`, `json`, `python`, `gitleaks`, or `test`.
 - Verification needs Python 3, Git, Bash, ShellCheck, `actionlint`, `zizmor`, `gitleaks`, Ruby 3.1 or later, PyYAML, and the usual test utilities including jq, curl, shasum, zip, and unzip. On macOS, run `brew bundle` (using [Brewfile](Brewfile)) to install the local Homebrew tools, and put a recent Ruby on PATH before checking formulas. Exit status `1` means checks failed. Exit status `2` means a prerequisite or Git comparison blocked verification.
 
 ## Commit messages

@@ -10,7 +10,7 @@ Rehearsed offline checks → dry-run → run → verify → rollback procedures 
 
 ```sh
 # 1. Verify automation and fixtures offline
-scripts/verify
+tools/verify
 
 # 2. Preview upstream version detection without modifying files or pushing
 bash scripts/sync_formulas.sh --dry-run <formula>
@@ -35,7 +35,7 @@ gh run list --workflow=sync-upstream.yml --limit 3
 gh run list --workflow=build.yml --limit 3
 
 # Confirm local tap files and version state pass offline checks
-scripts/verify
+tools/verify
 ```
 
 ### Rollback
@@ -55,7 +55,7 @@ git revert <bad-sync-sha>
 
 ```sh
 # Verify Ruby syntax, workflows, and mocked build/mirror/release suites
-scripts/verify
+tools/verify
 ```
 
 ### Run

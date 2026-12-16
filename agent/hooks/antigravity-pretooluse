@@ -6,7 +6,7 @@
 # maps to "deny". Allow and adapter failures print {} (proceed).
 set -eu
 
-GUARD="${NAL_AGENT_GUARD:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/agent-guard}"
+GUARD="${NAL_AGENT_GUARD:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)/guard}"
 exec python3 -c '
 import json, subprocess, sys
 

@@ -216,7 +216,7 @@ Installing prebuilt binaries from any third-party Homebrew tap requires informed
 
 ## Development
 
-Run `brew bundle` to install local verification tools from [Brewfile](Brewfile) (`actionlint`, `gitleaks`, `jq`, `shellcheck`, `zizmor`), and run `git config --local core.hooksPath .githooks` to enable the local Git hooks (`pre-commit` static/secret checks and `commit-msg` Conventional Commit validation). Run `scripts/verify --list` to see what your changes will check, `scripts/verify` to run those checks, or `scripts/verify --all` for the complete offline suite. See [AGENTS.md](AGENTS.md) for prerequisites and commit checks, and [agent boundaries](agent/boundaries.md) for optional agent hook setup.
+Run `brew bundle` to install local verification tools from [Brewfile](Brewfile) (`actionlint`, `gitleaks`, `jq`, `shellcheck`, `zizmor`), and run `git config --local core.hooksPath .githooks` to enable the local Git hooks (`pre-commit` static/secret checks and `commit-msg` Conventional Commit validation). Run `tools/verify --list` to see what your changes will check, `tools/verify` to run those checks, or `tools/verify --all` for the complete offline suite. See [AGENTS.md](AGENTS.md) for prerequisites and commit checks, and [agent boundaries](agent/boundaries.md) for optional agent hook setup.
 
 ---
 

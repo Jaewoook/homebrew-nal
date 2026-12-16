@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"$(git rev-parse --show-toplevel)\"/scripts/agent-hooks/codex-pretooluse",
+            "command": "\"$(git rev-parse --show-toplevel)\"/agent/hooks/codex-pretooluse",
             "timeout": 15,
             "statusMessage": "Checking homebrew-nal agent boundaries"
           }

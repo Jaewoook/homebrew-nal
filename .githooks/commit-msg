@@ -2,4 +2,4 @@
 set -eu
 
 message=$(git stripspace --strip-comments < "$1")
-printf '%s\n' "$message" | "$(dirname "$0")/../scripts/check-commit-message"
+printf '%s\n' "$message" | "$(dirname "$0")/../tools/check-commit-message"

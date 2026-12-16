@@ -18,8 +18,8 @@ class VerifyTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.repo = Path(temp.name)
-        (self.repo / "scripts").mkdir()
-        shutil.copyfile(ROOT / "scripts/verify", self.repo / "scripts/verify")
+        (self.repo / "tools").mkdir()
+        shutil.copyfile(ROOT / "tools/verify", self.repo / "tools/verify")
         self.git("init", "-q")
         self.write("tracked.json", "{}")
         self.write("deleted.json", "{}")
@@ -38,7 +38,7 @@ class VerifyTests(unittest.TestCase):
 
     def verify(self, *args):
         return subprocess.run(
-            [sys.executable, "scripts/verify", *args], cwd=self.repo, text=True, capture_output=True
+            [sys.executable, "tools/verify", *args], cwd=self.repo, text=True, capture_output=True
         )
 
     def test_affected_selection_skips_removed_and_linked_files(self):
@@ -85,13 +85,13 @@ class VerifyTests(unittest.TestCase):
         )
         self.assertEqual(accepted.returncode, 0, accepted.stderr)
         ci = subprocess.run(
-            [ROOT / "scripts/check-commit-message", "--range", "HEAD^..HEAD"],
+            [ROOT / "tools/check-commit-message", "--range", "HEAD^..HEAD"],
             cwd=self.repo, text=True, capture_output=True
         )
         self.assertEqual(ci.returncode, 0, ci.stderr)
 
     def test_pre_commit_hook_blocks_invalid_json(self):
-        (self.repo / "scripts/verify").chmod(0o755)
+        (self.repo / "tools/verify").chmod(0o755)
         self.write("broken.json", '{"dup": 1, "dup": 2}')
         self.git("add", "broken.json")
         result = subprocess.run(
@@ -171,30 +171,30 @@ class PolicyTests(unittest.TestCase):
 
     def test_guard_allows_verification_and_gates_tap_commands(self):
         for command, expected in [
-            ("scripts/verify --all", "allow"),
+            ("tools/verify --all", "allow"),
             ("bash scripts/build_bottle.sh node", "ask"),
             ('bash "scripts/restore_host_state.sh" restore formula node', "ask"),
             ("scripts/sync_formulas.sh --dry-run", "allow"),
             ("scripts/sync_formulas.sh --push node", "ask"),
         ]:
             with self.subTest(command=command):
-                result = self.run_hook("scripts/agent-guard", {"tool": "command", "text": command})
+                result = self.run_hook("agent/guard", {"tool": "command", "text": command})
                 self.assertEqual(result["decision"], expected)
 
     def test_codex_denies_secret_file_patch(self):
         private_path = Path("fixtures") / "signing.key"
-        result = self.run_hook("scripts/agent-hooks/codex-pretooluse", {
+        result = self.run_hook("agent/hooks/codex-pretooluse", {
             "tool_name": "apply_patch",
             "tool_input": {"command": f"*** Update File: {private_path}\n@@\n"},
         })
         self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
 
     def test_guard_denies_bare_private_filename(self):
-        result = self.run_hook("scripts/agent-guard", {"tool": "command", "text": "cat signing.key"})
+        result = self.run_hook("agent/guard", {"tool": "command", "text": "cat signing.key"})
         self.assertEqual(result["decision"], "deny")
 
     def test_antigravity_asks_before_runner_actions(self):
-        result = self.run_hook("scripts/agent-hooks/antigravity-pretooluse", {
+        result = self.run_hook("agent/hooks/antigravity-pretooluse", {
             "toolCall": {
                 "name": "run_command",
                 "args": {"CommandLine": "bash scripts/build_bottle.sh node"},
@@ -212,7 +212,7 @@ class PolicyTests(unittest.TestCase):
         ]:
             with self.subTest(subject=subject):
                 result = subprocess.run(
-                    [ROOT / "scripts/check-commit-message"], input=subject, text=True, capture_output=True
+                    [ROOT / "tools/check-commit-message"], input=subject, text=True, capture_output=True
                 )
                 self.assertEqual(result.returncode, expected, result.stderr)
 

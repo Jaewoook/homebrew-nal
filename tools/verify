@@ -18,13 +18,13 @@ PASSED, FAILED, BLOCKED = range(3)
 SHELL_FILES = {
     Path(".githooks/commit-msg"): "sh",
     Path(".githooks/pre-commit"): "sh",
-    Path("scripts/agent-hooks/antigravity-pretooluse"): "sh",
-    Path("scripts/agent-hooks/codex-pretooluse"): "sh",
+    Path("agent/hooks/antigravity-pretooluse"): "sh",
+    Path("agent/hooks/codex-pretooluse"): "sh",
 }
 SHELL_SUFFIXES = {".sh": "bash", ".bash": "bash", ".ksh": "ksh", ".zsh": "zsh"}
 SHELLCHECK_DIALECTS = {"sh", "bash", "dash", "ksh"}
-PYTHON_FILES = {Path("scripts/verify"), Path("scripts/agent-guard"),
-                Path("scripts/check-commit-message")}
+PYTHON_FILES = {Path("tools/verify"), Path("agent/guard"),
+                Path("tools/check-commit-message")}
 ENV_TEST_NAMES = {".env.test", "env.test"}
 PRIVATE_NAME = re.compile(r"(^|[._-])(?:env|secrets?|credentials?|tokens?|passwords?)([._-]|$)", re.I)
 
@@ -91,8 +91,8 @@ def plan_checks(paths, affected, all_files):
         plan["gitleaks"] = [Path(".")]
 
     # Script, package, and test changes can affect behavior shared across suites.
-    test_inputs = {"scripts", "tests", "Formula", "Casks", "Patches", ".agents",
-                   ".codex", ".githooks", ".opencode", ".github",
+    test_inputs = {"scripts", "tools", "agent", "tests", "Formula", "Casks", "Patches",
+                   ".agents", ".codex", ".githooks", ".opencode", ".github",
                    ".formula-versions.json", ".cask-versions.json"}
     if any(path.parts[0] in test_inputs for path in affected):
         plan["test"] = sorted(

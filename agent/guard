@@ -8,7 +8,7 @@ Reads one JSON object on stdin and prints one decision as JSON on stdout:
 Exit status is always 0 for a produced decision; malformed input fails
 closed with a deny so a broken adapter cannot silently disable the policy.
 
-Input contract (normalised by the per-client adapter in scripts/agent-hooks):
+Input contract (normalised by the per-client adapter in agent/hooks):
 
     {
       "tool":  "read" | "write" | "command" | "other",

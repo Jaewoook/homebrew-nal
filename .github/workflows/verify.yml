@@ -46,4 +46,4 @@ jobs:
           echo "${HOME}/.local/bin" >> "$GITHUB_PATH"
 
       - name: Run offline verification
-        run: scripts/verify --all
+        run: tools/verify --all

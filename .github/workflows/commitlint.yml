@@ -26,10 +26,10 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: scripts/check-commit-message --range "$BASE_SHA..$HEAD_SHA"
+        run: tools/check-commit-message --range "$BASE_SHA..$HEAD_SHA"
 
       - name: Validate squash subject
         if: github.event.pull_request.commits > 1
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
-        run: printf '%s\n' "$PR_TITLE" | scripts/check-commit-message
+        run: printf '%s\n' "$PR_TITLE" | tools/check-commit-message

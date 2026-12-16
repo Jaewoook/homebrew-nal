@@ -2,7 +2,7 @@
 set -eu
 
 repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
-verify="$repo_root/scripts/verify"
+verify="$repo_root/tools/verify"
 [ -x "$verify" ] || exit 0
 
 if [ -x /opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby ]; then

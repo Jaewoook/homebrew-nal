@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process"
 import { fileURLToPath } from "node:url"
 import { Plugin } from "@opencode/plugin"
 
-const GUARD = fileURLToPath(new URL("../../scripts/agent-guard", import.meta.url))
+const GUARD = fileURLToPath(new URL("../../agent/guard", import.meta.url))
 
 function guard(tool, text) {
   if (!text) return { decision: "allow", reason: "" }
