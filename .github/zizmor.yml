@@ -1,0 +1,11 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Allow official GitHub actions to track major version tags; require SHA pins for third-party actions.
+        actions/*: ref-pin
+        "*": hash-pin
+  superfluous-actions:
+    ignore:
+      # build.yml intentionally uses softprops/action-gh-release for draft/glob release asset uploads.
+      - build.yml

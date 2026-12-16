@@ -581,7 +581,7 @@ sync_single_formula() {
     if [[ -d "Patches" ]]; then
       files_to_stage+=("Patches")
     fi
-    git_commit "Update $formula formula to $full_ver" "${files_to_stage[@]}"
+    git_commit "chore(sync): update $formula formula to $full_ver" "${files_to_stage[@]}"
   fi
 }
 
@@ -701,7 +701,7 @@ sync_single_cask() {
   UPDATED_CASKS_LIST+=("$cask")
 
   if [[ "$AUTO_COMMIT" == "true" ]]; then
-    git_commit "Update $cask cask to $upstream_cask_ver" "$local_cask_path" "$CASK_STATE_FILE"
+    git_commit "chore(sync): update $cask cask to $upstream_cask_ver" "$local_cask_path" "$CASK_STATE_FILE"
   fi
 }
 
@@ -725,7 +725,7 @@ if [[ "$WITH_DEPS" == "true" && ${#UPDATED_LIST[@]} -gt 0 && "$DRY_RUN" != "true
     if [[ -d "Patches" ]]; then
       DEP_FILES_TO_STAGE+=("Patches")
     fi
-    git_commit "Register runtime dependencies for ${UPDATED_LIST[*]}" "${DEP_FILES_TO_STAGE[@]}"
+    git_commit "chore(sync): register runtime dependencies for ${UPDATED_LIST[*]}" "${DEP_FILES_TO_STAGE[@]}"
   fi
 fi
 

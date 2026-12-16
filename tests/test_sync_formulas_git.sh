@@ -31,6 +31,8 @@ EOF
 cd "$TMP_DIR"
 git init -q
 git checkout -b main -q
+git config --local user.name "Test"
+git config --local user.email "test@test.com"
 touch .gitkeep
 git add .gitkeep
 git -c user.name="Test" -c user.email="test@test.com" commit -m "Initial commit" --no-gpg-sign -q
@@ -63,7 +65,7 @@ bash "$SYNC_SCRIPT" --force --commit --no-gpg-sign node
 
 # 1. Verify commit was created
 LATEST_COMMIT_MSG=$(git log -1 --format="%s")
-if [[ "$LATEST_COMMIT_MSG" != *"Update node formula to 26.0.0"* ]]; then
+if [ "$LATEST_COMMIT_MSG" != "chore(sync): update node formula to 26.0.0" ]; then
   echo "Assertion failed: unexpected commit message: '$LATEST_COMMIT_MSG'"
   exit 1
 fi

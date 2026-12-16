@@ -48,7 +48,7 @@ jobs:
           fi
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@v7 # zizmor: ignore[artipacked]
         with:
           ref: main
           # Use SYNC_PAT instead of default GITHUB_TOKEN so git push triggers build.yml

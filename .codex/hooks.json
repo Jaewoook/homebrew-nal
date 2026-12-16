@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|apply_patch|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$(git rev-parse --show-toplevel)\"/scripts/agent-hooks/codex-pretooluse",
+            "timeout": 15,
+            "statusMessage": "Checking homebrew-nal agent boundaries"
+          }
+        ]
+      }
+    ]
+  }
+}

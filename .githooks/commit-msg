@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+
+message=$(git stripspace --strip-comments < "$1")
+printf '%s\n' "$message" | "$(dirname "$0")/../scripts/check-commit-message"

@@ -1,0 +1,275 @@
+#!/usr/bin/env python3
+"""Run the tap's offline checks on affected files or the whole repository."""
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKS = ("shell", "yaml", "workflow", "ruby", "json", "python", "gitleaks", "test")
+PASSED, FAILED, BLOCKED = range(3)
+SHELL_FILES = {
+    Path(".githooks/commit-msg"): "sh",
+    Path(".githooks/pre-commit"): "sh",
+    Path("scripts/agent-hooks/antigravity-pretooluse"): "sh",
+    Path("scripts/agent-hooks/codex-pretooluse"): "sh",
+}
+PYTHON_FILES = {Path("scripts/verify"), Path("scripts/agent-guard"),
+                Path("scripts/check-commit-message")}
+PRIVATE_NAME = re.compile(r"(^|[._-])(?:env|secrets?|credentials?|tokens?|passwords?)([._-]|$)", re.I)
+
+
+def git(*args):
+    return subprocess.check_output(["git", *args], cwd=ROOT)
+
+
+def git_paths(*args):
+    return {Path(os.fsdecode(path)) for path in git(*args).split(b"\0") if path}
+
+
+def affected_paths(base, untracked):
+    diff = ("diff", "--name-only", "-z", "--no-renames")
+    # The index and worktree can each contain changes that cancel each other out.
+    paths = untracked | git_paths(*diff, "--cached", "--") | git_paths(*diff, "--")
+    if base is None:
+        default = "refs/remotes/origin/main"
+        if git("for-each-ref", "--format=%(refname)", default).strip():
+            base = default
+    if base is not None:
+        branch_point = os.fsdecode(git("merge-base", "--", base, "HEAD").strip())
+        paths |= git_paths(*diff, branch_point, "HEAD", "--")
+    return paths
+
+
+def safe_file(path):
+    if any(PRIVATE_NAME.search(part) for part in path.parts):
+        return False
+    candidate = ROOT / path
+    try:
+        return candidate.resolve(strict=True) == candidate and candidate.is_file()
+    except (OSError, RuntimeError):
+        return False
+
+
+def plan_checks(paths, affected, all_files):
+    plan = {kind: [] for kind in CHECKS}
+    for path in sorted(paths):
+        if path in SHELL_FILES or path.suffix == ".sh":
+            plan["shell"].append(path)
+        elif path.suffix in {".yaml", ".yml"}:
+            plan["yaml"].append(path)
+        elif path.suffix == ".rb" and path.parts[0] in {"Formula", "Casks"}:
+            plan["ruby"].append(path)
+        elif path.suffix == ".json":
+            plan["json"].append(path)
+        elif path in PYTHON_FILES or path.suffix == ".py":
+            plan["python"].append(path)
+
+        if path.parent == Path(".github/workflows") and path.suffix in {".yaml", ".yml"}:
+            plan["workflow"].append(path)
+
+    if Path(".github/zizmor.yml") in affected:
+        plan["workflow"] = sorted(
+            path for path in all_files
+            if path.parent == Path(".github/workflows") and path.suffix in {".yaml", ".yml"}
+        )
+
+    if paths:
+        plan["gitleaks"] = [Path(".")]
+
+    # Script, package, and test changes can affect behavior shared across suites.
+    test_inputs = {"scripts", "tests", "Formula", "Casks", "Patches", ".agents",
+                   ".codex", ".githooks", ".opencode", ".github",
+                   ".formula-versions.json", ".cask-versions.json"}
+    if any(path.parts[0] in test_inputs for path in affected):
+        plan["test"] = sorted(
+            path for path in all_files
+            if path.parent == Path("tests")
+            and path.name.startswith("test_")
+            and path.suffix in {".sh", ".py"}
+        )
+    return plan
+
+
+def run_command(args, env=None):
+    executable = shutil.which(args[0])
+    if executable is None:
+        print(f"  Missing prerequisite: {args[0]}", file=sys.stderr)
+        return BLOCKED
+    return PASSED if subprocess.run([executable, *args[1:]], cwd=ROOT, env=env).returncode == 0 else FAILED
+
+
+def ruby_available():
+    if not shutil.which("ruby"):
+        return False
+    probe = subprocess.run(["ruby", "-e", "puts RUBY_VERSION"], capture_output=True, text=True)
+    version = re.match(r"(\d+)\.(\d+)", probe.stdout)
+    return probe.returncode == 0 and version is not None and tuple(map(int, version.groups())) >= (3, 1)
+
+
+def unique_keys(pairs):
+    mapping = {}
+    for key, value in pairs:
+        if key in mapping:
+            raise ValueError(f"duplicate key {key!r}")
+        mapping[key] = value
+    return mapping
+
+
+def yaml_loader():
+    import yaml
+
+    class UniqueKeysLoader(yaml.SafeLoader):
+        def flatten_mapping(self, node):
+            # YAML merges may override inherited keys. Check explicit keys first.
+            if not getattr(node, "keys_checked", False):
+                merge_key = object()
+                keys = []
+                for key, _ in node.value:
+                    value = merge_key if key.tag == "tag:yaml.org,2002:merge" else self.construct_object(key)
+                    keys.append((value, None))
+                try:
+                    unique_keys(keys)
+                except (ValueError, TypeError) as exc:
+                    raise yaml.constructor.ConstructorError(
+                        problem=str(exc), problem_mark=node.start_mark
+                    ) from exc
+                node.keys_checked = True
+            super().flatten_mapping(node)
+
+    # Parse plain `on` as a key, as GitHub Actions does.
+    UniqueKeysLoader.yaml_implicit_resolvers = {
+        key: [item for item in rules if item[0] != "tag:yaml.org,2002:bool"]
+        for key, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
+    }
+    UniqueKeysLoader.add_implicit_resolver(
+        "tag:yaml.org,2002:bool", re.compile(r"^(?:true|false)$", re.IGNORECASE), list("tTfF")
+    )
+    return yaml, UniqueKeysLoader
+
+
+def check_secrets(targets):
+    executable = shutil.which("gitleaks")
+    if executable is None:
+        print("  Missing prerequisite: gitleaks", file=sys.stderr)
+        return BLOCKED
+    with tempfile.TemporaryDirectory(prefix="verify-secrets-") as staging:
+        stage_root = Path(staging)
+        for rel in sorted(targets):
+            src = ROOT / rel
+            dst = stage_root / rel
+            dst.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                os.link(src, dst)
+            except OSError:
+                shutil.copyfile(src, dst)
+        cmd = [executable, "dir", "--no-banner", "--redact"]
+        config = ROOT / ".gitleaks.toml"
+        if config.is_file():
+            cmd.extend(["--config", str(config)])
+        if (ROOT / ".gitleaksignore").is_file():
+            cmd.extend(["--gitleaks-ignore-path", str(ROOT)])
+        cmd.append(str(stage_root))
+        return PASSED if subprocess.run(cmd, cwd=ROOT).returncode == 0 else FAILED
+
+
+def check(kind, path, secret_targets=()):
+    if kind == "shell":
+        shell = SHELL_FILES.get(path, "bash")
+        env = {key: value for key, value in os.environ.items() if key not in {"ENV", "BASH_ENV"}}
+        status = run_command([shell, "-n", "--", path], env=env)
+        if status != PASSED:
+            return status
+        return run_command(["shellcheck", "--norc", "--severity=error", f"--shell={shell}", "--", path])
+    if kind == "workflow":
+        status = run_command(["actionlint", "--", path])
+        if status != PASSED:
+            return status
+        return run_command(["zizmor", "--offline", "--no-progress", "--", path])
+    if kind == "gitleaks":
+        return check_secrets(secret_targets)
+    if kind == "ruby":
+        return run_command(["ruby", "-c", "--", path])
+    if kind == "test":
+        if path.suffix == ".sh":
+            return run_command(["bash", path])
+        return run_command([sys.executable, path])
+
+    try:
+        if kind == "python":
+            compile((ROOT / path).read_bytes(), str(path), "exec")
+        elif kind == "json":
+            json.loads((ROOT / path).read_text(encoding="utf-8"), object_pairs_hook=unique_keys)
+        elif kind == "yaml":
+            try:
+                yaml, loader = yaml_loader()
+            except ImportError:
+                print("  Missing prerequisite: PyYAML", file=sys.stderr)
+                return BLOCKED
+            try:
+                with (ROOT / path).open(encoding="utf-8") as stream:
+                    for _ in yaml.load_all(stream, Loader=loader):
+                        pass
+            except yaml.YAMLError as exc:
+                raise ValueError(str(exc)) from exc
+    except (OSError, SyntaxError, ValueError) as exc:
+        print(f"  {exc}", file=sys.stderr)
+        return FAILED
+    return PASSED
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--all", action="store_true", help="check every eligible file")
+    selection.add_argument("--base", help="compare committed changes with this ref's merge base")
+    parser.add_argument("--check", choices=CHECKS, action="append", help="run only these check classes")
+    parser.add_argument("--list", action="store_true", help="show the plan without running checks")
+    args = parser.parse_args()
+
+    try:
+        tracked = git_paths("ls-files", "-z", "--cached")
+        untracked = git_paths("ls-files", "-z", "--others", "--exclude-standard")
+        affected = tracked | untracked if args.all else affected_paths(args.base, untracked)
+    except (OSError, subprocess.CalledProcessError) as exc:
+        print(f"Verification blocked: {exc}", file=sys.stderr)
+        return BLOCKED
+
+    all_files = {path for path in tracked | untracked if safe_file(path)}
+    targets = affected & all_files
+    plan = plan_checks(targets, affected, all_files)
+    counts = [0, 0, 0]
+    planned = 0
+    for kind in args.check or CHECKS:
+        if kind == "ruby" and plan[kind] and not args.list and not ruby_available():
+            print("Ruby syntax checks require Ruby 3.1 or later.", file=sys.stderr)
+            counts[BLOCKED] += len(plan[kind])
+            continue
+        for path in plan[kind]:
+            planned += 1
+            print(f"{kind} {path.as_posix()!r}", flush=True)
+            if not args.list:
+                status = check(kind, path, targets)
+                counts[status] += 1
+                if status != PASSED:
+                    label = "FAILED" if status == FAILED else "BLOCKED"
+                    print(f"{label} {kind} {path.as_posix()!r}", file=sys.stderr)
+
+    if args.list:
+        print(f"{planned} checks planned")
+        return PASSED
+    print(f"{counts[PASSED]} passed, {counts[FAILED]} failed, {counts[BLOCKED]} blocked")
+    if counts[FAILED]:
+        return FAILED
+    return BLOCKED if counts[BLOCKED] else PASSED
+
+
+if __name__ == "__main__":
+    sys.exit(main())

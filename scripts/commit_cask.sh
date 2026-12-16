@@ -23,5 +23,5 @@ fi
 git_bot_commit_and_push \
   "$CASK_FILE" \
   "No changes to commit for cask ${CASK_NAME}." \
-  "cask(${CASK_NAME}): mirror binary for ${CASK_VERSION}" \
+  "chore(cask): mirror ${CASK_NAME} binary for ${CASK_VERSION}" \
   "[skip ci]"

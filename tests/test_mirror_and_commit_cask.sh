@@ -268,8 +268,8 @@ fi
 BOT_GPG_KEY="" GITHUB_OUTPUT="$OUT_FILE" bash "$COMMIT_CASK_SCRIPT" ghostty "1.1.2"
 LATEST_MSG=$(git log -1 --format="%s")
 FULL_MSG=$(git log -1 --format="%B")
-if [ "$LATEST_MSG" != "cask(ghostty): mirror binary for 1.1.2" ]; then
-  echo "Assertion failed: expected commit message 'cask(ghostty): mirror binary for 1.1.2', got '$LATEST_MSG'"
+if [ "$LATEST_MSG" != "chore(cask): mirror ghostty binary for 1.1.2" ]; then
+  echo "Assertion failed: unexpected cask commit message '$LATEST_MSG'"
   exit 1
 fi
 if ! echo "$FULL_MSG" | grep -q '\[skip ci\]'; then

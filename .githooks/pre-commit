@@ -1,0 +1,51 @@
+#!/bin/sh
+set -eu
+
+repo_root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+verify="$repo_root/scripts/verify"
+[ -x "$verify" ] || exit 0
+
+if [ -x /opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby ]; then
+  PATH="/opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin:$PATH"
+  export PATH
+fi
+
+set -- --check json --check python
+missing=""
+
+if command -v shellcheck >/dev/null 2>&1; then
+  set -- "$@" --check shell
+else
+  missing="${missing} shellcheck"
+fi
+
+if python3 -c "import yaml" >/dev/null 2>&1; then
+  set -- "$@" --check yaml
+else
+  missing="${missing} PyYAML"
+fi
+
+if command -v actionlint >/dev/null 2>&1 && command -v zizmor >/dev/null 2>&1; then
+  set -- "$@" --check workflow
+else
+  command -v actionlint >/dev/null 2>&1 || missing="${missing} actionlint"
+  command -v zizmor >/dev/null 2>&1 || missing="${missing} zizmor"
+fi
+
+if command -v ruby >/dev/null 2>&1 && ruby -e 'major, minor = RUBY_VERSION.split(".").map(&:to_i); exit((major > 3 || (major == 3 && minor >= 1)) ? 0 : 1)' >/dev/null 2>&1; then
+  set -- "$@" --check ruby
+else
+  missing="${missing} ruby>=3.1"
+fi
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --no-banner --redact
+else
+  missing="${missing} gitleaks"
+fi
+
+if [ -n "$missing" ]; then
+  printf 'pre-commit: skipping checks for missing tools:%s\n' "$missing" >&2
+fi
+
+exec "$verify" "$@"
