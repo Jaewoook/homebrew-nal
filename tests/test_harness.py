@@ -125,6 +125,28 @@ class VerifyTests(unittest.TestCase):
         leaked = self.verify("--check", "gitleaks")
         self.assertEqual(leaked.returncode, 1, leaked.stdout + leaked.stderr)
 
+    def test_shell_shebang_detection_and_env_test_allowlist(self):
+        self.write("scripts/posix.sh", "#!/bin/sh\necho ok\n")
+        self.write("scripts/unsupported.sh", "#!/usr/bin/env fish\necho ok\n")
+        self.write("fixtures/.env.test/sample.json", "{}\n")
+        self.write("fixtures/.env/secret.json", "{}\n")
+
+        listed = self.verify("--list")
+        self.assertEqual(listed.returncode, 0, listed.stderr)
+        self.assertIn("json 'fixtures/.env.test/sample.json'", listed.stdout)
+        self.assertNotIn("fixtures/.env/secret.json", listed.stdout)
+
+        blocked = self.verify("--check", "shell")
+        self.assertEqual(blocked.returncode, 2, blocked.stdout + blocked.stderr)
+        self.assertIn("Unsupported shell interpreter: 'fish'", blocked.stderr)
+        (self.repo / "scripts/unsupported.sh").unlink()
+
+        if shutil.which("zsh"):
+            self.write("scripts/ok.zsh", "#!/usr/bin/env zsh\nprint -r -- ok\n")
+        if shutil.which("shellcheck"):
+            good = self.verify("--check", "shell")
+            self.assertEqual(good.returncode, 0, good.stdout + good.stderr)
+
     def test_duplicate_keys_fail_and_workflow_keys_are_distinct(self):
         self.write("workflow.yml", "on: push\ntrue: enabled\n")
         self.write("invalid.json", '{"version": 1, "version": 2}')

@@ -1,11 +1,22 @@
 # homebrew-nal agent instructions
 
+## Task execution approval
+
+Before modifying any files or running any commands, including read-only commands:
+
+1. If requirements are ambiguous or have multiple interpretations, ask clarifying questions with clear options and resolve them with the user.
+2. List the files you plan to create or modify, summarize the expected scope of changes, and describe the intended inspection, verification, and operational work.
+3. Wait for the user's explicit approval of that scope before making any edits or executing commands.
+
+Approval covers the agreed scope. If the work needs to expand, explain the change and obtain explicit approval before proceeding beyond that scope. Include any planned live sync, publishing, runner maintenance, and recovery actions in the scope you present for approval.
+
 ## Working in the tap
 
+- Use a Git worktree for implementation.
 - Read [ARCHITECTURE.md](ARCHITECTURE.md) for upstream sync, Intel dependency qualification, bottle and cask publishing, and host state restoration.
 - Keep Intel macOS compatibility in scope when changing formulas, casks, or build scripts. Update the relevant version state and patch references when syncing a package.
 - Use the existing temporary taps and mocked commands in `tests/` to verify automation changes offline.
-- Read [agent/boundaries.md](agent/boundaries.md) before handling secret material, touching the live builder, pushing a sync, or publishing packages. Get explicit approval for live operations and report the resulting workflow or release status.
+- Read [agent/boundaries.md](agent/boundaries.md) before handling secret material, touching the live builder, pushing a sync, or publishing packages. Follow the dry-run → run → verify → rollback runbooks in [agent/rollouts.md](agent/rollouts.md), get explicit approval for live operations, and report the resulting workflow or release status.
 
 ## Verification
 

@@ -21,8 +21,11 @@ SHELL_FILES = {
     Path("scripts/agent-hooks/antigravity-pretooluse"): "sh",
     Path("scripts/agent-hooks/codex-pretooluse"): "sh",
 }
+SHELL_SUFFIXES = {".sh": "bash", ".bash": "bash", ".ksh": "ksh", ".zsh": "zsh"}
+SHELLCHECK_DIALECTS = {"sh", "bash", "dash", "ksh"}
 PYTHON_FILES = {Path("scripts/verify"), Path("scripts/agent-guard"),
                 Path("scripts/check-commit-message")}
+ENV_TEST_NAMES = {".env.test", "env.test"}
 PRIVATE_NAME = re.compile(r"(^|[._-])(?:env|secrets?|credentials?|tokens?|passwords?)([._-]|$)", re.I)
 
 
@@ -35,7 +38,7 @@ def git_paths(*args):
 
 
 def affected_paths(base, untracked):
-    diff = ("diff", "--name-only", "-z", "--no-renames")
+    diff = ("diff", "--name-only", "-z", "--no-renames", "--no-ext-diff", "--no-textconv")
     # The index and worktree can each contain changes that cancel each other out.
     paths = untracked | git_paths(*diff, "--cached", "--") | git_paths(*diff, "--")
     if base is None:
@@ -49,8 +52,11 @@ def affected_paths(base, untracked):
 
 
 def safe_file(path):
-    if any(PRIVATE_NAME.search(part) for part in path.parts):
-        return False
+    for part in path.parts:
+        if part.lower() in ENV_TEST_NAMES:
+            continue
+        if PRIVATE_NAME.search(part):
+            return False
     candidate = ROOT / path
     try:
         return candidate.resolve(strict=True) == candidate and candidate.is_file()
@@ -61,7 +67,7 @@ def safe_file(path):
 def plan_checks(paths, affected, all_files):
     plan = {kind: [] for kind in CHECKS}
     for path in sorted(paths):
-        if path in SHELL_FILES or path.suffix == ".sh":
+        if path in SHELL_FILES or path.suffix in SHELL_SUFFIXES:
             plan["shell"].append(path)
         elif path.suffix in {".yaml", ".yml"}:
             plan["yaml"].append(path)
@@ -180,12 +186,33 @@ def check_secrets(targets):
         return PASSED if subprocess.run(cmd, cwd=ROOT).returncode == 0 else FAILED
 
 
+def shell_interpreter(path):
+    with (ROOT / path).open("rb") as script:
+        first_line = script.readline(1024)
+    if first_line.startswith(b"#!"):
+        words = os.fsdecode(first_line[2:]).split()
+        if words:
+            executable = Path(words[0]).name
+            if executable == "env":
+                return next((word for word in words[1:] if not word.startswith("-")), "")
+            return executable
+    return SHELL_FILES.get(path, SHELL_SUFFIXES.get(path.suffix, "bash"))
+
+
 def check(kind, path, secret_targets=()):
     if kind == "shell":
-        shell = SHELL_FILES.get(path, "bash")
+        try:
+            shell = shell_interpreter(path)
+        except OSError as exc:
+            print(f"  {exc}", file=sys.stderr)
+            return FAILED
+        if shell not in SHELLCHECK_DIALECTS | {"zsh"}:
+            print(f"  Unsupported shell interpreter: {shell!r}", file=sys.stderr)
+            return BLOCKED
         env = {key: value for key, value in os.environ.items() if key not in {"ENV", "BASH_ENV"}}
-        status = run_command([shell, "-n", "--", path], env=env)
-        if status != PASSED:
+        flags = ["-f", "-n"] if shell == "zsh" else ["-n"]
+        status = run_command([shell, *flags, "--", path], env=env)
+        if status != PASSED or shell not in SHELLCHECK_DIALECTS:
             return status
         return run_command(["shellcheck", "--norc", "--severity=error", f"--shell={shell}", "--", path])
     if kind == "workflow":
