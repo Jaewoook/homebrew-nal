@@ -17,4 +17,4 @@ fi
 git_bot_commit_and_push \
   "Formula/${FORMULA_NAME}.rb" \
   "No changes to commit for ${FORMULA_NAME}." \
-  "Add bottle block for ${FORMULA_NAME} [skip ci]"
+  "chore(bottle): add bottle block for ${FORMULA_NAME} [skip ci]"

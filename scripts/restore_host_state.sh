@@ -70,7 +70,7 @@ run_arm64_brew() {
       HOMEBREW_NO_ASK=1
       NONINTERACTIVE=1
     )
-    if command -v arch >/dev/null 2>&1; then
+    if [ "$(uname -s)" = "Darwin" ] && command -v arch >/dev/null 2>&1; then
       "${env_cmd[@]}" arch -arm64 "$ARM64_BREW_BIN" "$@"
     else
       "${env_cmd[@]}" "$ARM64_BREW_BIN" "$@"
@@ -88,7 +88,7 @@ run_intel_brew() {
       HOMEBREW_NO_ASK=1
       NONINTERACTIVE=1
     )
-    if command -v arch >/dev/null 2>&1; then
+    if [ "$(uname -s)" = "Darwin" ] && command -v arch >/dev/null 2>&1; then
       "${env_cmd[@]}" arch -x86_64 "$INTEL_BREW_BIN" "$@"
     else
       "${env_cmd[@]}" "$INTEL_BREW_BIN" "$@"

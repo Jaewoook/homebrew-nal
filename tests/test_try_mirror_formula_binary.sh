@@ -565,7 +565,7 @@ for path in sys.argv[2:]:
 PY
 
 # 7. Non-dry-run Fast-Path B with real x86_64 Mach-O binary (single binary accepted, dylib rejected)
-if command -v clang >/dev/null 2>&1; then
+if [ "$(uname -s)" = "Darwin" ] && command -v clang >/dev/null 2>&1; then
   FP_B_DIR="$TMP_DIR/fp_b"
   mkdir -p "$FP_B_DIR/Formula" "$FP_B_DIR/src_good" "$FP_B_DIR/src_bad" "$FP_B_DIR/Cellar" "$FP_B_DIR/api/formula"
   echo 'int main(void){return 0;}' > "$FP_B_DIR/src_good/main.c"
