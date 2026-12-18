@@ -27,7 +27,9 @@ Rules:
 from __future__ import annotations
 
 import json
+import os
 import re
+import shlex
 import sys
 
 EXIT_OK = 0
@@ -45,20 +47,47 @@ FIXTURE_NAMES = {".env.test", "env.test"}
 PATHISH_RE = re.compile(r"[\w.~@/-]+")
 
 
+TAP_SCRIPT = re.compile(
+    r"(?:^|[\s;&|(\"'])(?:[^\s\"']*/)?"
+    r"(?:build_bottle|mirror_cask|try_mirror_formula_binary|restore_host_state|"
+    r"commit_bottle|commit_cask|release_lifecycle)\.sh\b"
+)
+SYNC_SCRIPT = re.compile(r"(?:^|[\s;&|(\"'])(?:[^\s\"']*/)?sync_formulas\.sh\b")
+PUSH_FLAG = re.compile(r"""(?:^|[\s"'])(?:-p|--push)(?=$|[\s"';&|)])""")
+PUSH_ENV = re.compile(r"""\bAUTO_PUSH=["']?true(?=$|[\s"';&|)])""")
+
+
+def is_inspection(text: str) -> bool:
+    # Only exempt simple readers. A pipeline, command substitution or second
+    # command can execute the script even if the first command just prints it.
+    if re.search(r"[;&|()<>$`\n]", text):
+        return False
+    try:
+        words = shlex.split(text)
+    except ValueError:
+        return False
+    if len(words) < 2:
+        return False
+    command = os.path.basename(words[0])
+    if command == "git":
+        return words[1] in {"diff", "show", "log", "grep", "blame"}
+    if command in {"sh", "bash", "dash", "zsh", "ksh"}:
+        return words[1] == "-n"
+    return command in {"cat", "head", "tail", "grep", "rg", "wc", "nl", "ls", "stat", "shellcheck"}
+
+
+def tap_approval(text: str) -> str:
+    if TAP_SCRIPT.search(text) and not is_inspection(text):
+        return "tap automation can change runner state or publish packages"
+    sync = SYNC_SCRIPT.search(text)
+    if sync and not is_inspection(text):
+        if PUSH_FLAG.search(text, sync.end()) or PUSH_ENV.search(text) or os.getenv("AUTO_PUSH") == "true":
+            return "upstream sync can push to the tap"
+    return ""
+
+
 # Command patterns that touch live infrastructure or destroy state.
 LIVE_COMMAND_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (
-        re.compile(
-            r"(?:^|[\s;&|(\"'])(?:[^\s\"']*/)?"
-            r"(?:build_bottle|mirror_cask|try_mirror_formula_binary|restore_host_state|"
-            r"commit_bottle|commit_cask|release_lifecycle)\.sh\b"
-        ),
-        "tap automation can change runner state or publish packages",
-    ),
-    (
-        re.compile(r"(?:^|[\s;&|(\"'])(?:[^\s\"']*/)?sync_formulas\.sh\b[^\n;&|]*\s--push\b"),
-        "upstream sync can push to the tap",
-    ),
     (
         re.compile(r"(?:^|[\s;&|(\"'])(?:[^\s\"']*/)?brew[\s\"']+(?:install|uninstall|reinstall|"
                    r"upgrade|update|cleanup|autoremove|link|unlink|tap|untap)\b"),
@@ -113,6 +142,9 @@ def decide(payload: dict) -> dict:
                         "Use a non-secret fixture or example."
                     ),
                 }
+        reason = tap_approval(text)
+        if reason:
+            return {"decision": "ask", "reason": reason}
         for pattern, why in LIVE_COMMAND_PATTERNS:
             if pattern.search(text):
                 return {"decision": "ask", "reason": why}

@@ -90,15 +90,39 @@ class VerifyTests(unittest.TestCase):
         )
         self.assertEqual(ci.returncode, 0, ci.stderr)
 
-    def test_pre_commit_hook_blocks_invalid_json(self):
+    def test_pre_commit_checks_the_index_even_with_unstaged_edits(self):
         (self.repo / "tools/verify").chmod(0o755)
         self.write("broken.json", '{"dup": 1, "dup": 2}')
         self.git("add", "broken.json")
+        self.write("broken.json", "{}")
         result = subprocess.run(
             [ROOT / ".githooks/pre-commit"], cwd=self.repo, text=True, capture_output=True
         )
         self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("duplicate key 'dup'", result.stderr)
+
+        self.git("add", "broken.json")
+        self.write("broken.json", "unfinished")
+        self.write("unrelated.json", "unfinished")
+        result = subprocess.run(
+            [ROOT / ".githooks/pre-commit"], cwd=self.repo, text=True, capture_output=True
+        )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("json 'broken.json'", result.stdout)
+        self.assertEqual((self.repo / "broken.json").read_text(), "unfinished")
+
+    def test_staged_checks_use_index_file_types_and_paths(self):
+        self.write("space in name.json", "invalid")
+        self.git("add", "space in name.json")
+        (self.repo / "space in name.json").unlink()
+        (self.repo / "linked.json").symlink_to("tracked.json")
+        self.git("add", "linked.json")
+        self.git("rm", "-q", "deleted.json")
+        result = self.verify("--staged", "--check", "json")
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("FAILED json 'space in name.json'", result.stderr)
+        self.assertNotIn("linked.json", result.stdout)
+        self.assertNotIn("deleted.json", result.stdout)
 
     def test_workflow_checks_plan_on_workflow_and_zizmor_config_changes(self):
         self.write(".github/workflows/ci.yml", "name: CI\non: push\njobs: {}\n")
@@ -112,7 +136,7 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("workflow '.github/workflows/ci.yml'", result.stdout)
 
-    def test_gitleaks_check_scans_affected_files_and_skips_private_names(self):
+    def test_gitleaks_includes_private_names_only_when_tracked(self):
         if not shutil.which("gitleaks"):
             self.skipTest("gitleaks not installed")
         # Construct a synthetic GitHub PAT-shaped string at runtime so this test file stays clean.
@@ -121,6 +145,13 @@ class VerifyTests(unittest.TestCase):
         clean = self.verify("--check", "gitleaks")
         self.assertEqual(clean.returncode, 0, clean.stderr)
 
+        self.git("add", "credentials.json")
+        for mode in [[], ["--all"]]:
+            result = self.verify(*mode, "--check", "gitleaks")
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertNotIn(fake_token, result.stdout + result.stderr)
+        self.assertNotIn("credentials.json", self.verify("--list", "--check", "json").stdout)
+        self.write("credentials.json", "{}")
         self.write("leaked.txt", f"token={fake_token}\n")
         leaked = self.verify("--check", "gitleaks")
         self.assertEqual(leaked.returncode, 1, leaked.stdout + leaked.stderr)
@@ -161,9 +192,11 @@ class VerifyTests(unittest.TestCase):
 
 
 class PolicyTests(unittest.TestCase):
-    def run_hook(self, script, payload):
+    def run_hook(self, script, payload, **overrides):
         env = os.environ.copy()
         env.pop("NAL_AGENT_GUARD", None)
+        env.pop("AUTO_PUSH", None)
+        env.update(overrides)
         result = subprocess.run(
             [ROOT / script], input=json.dumps(payload), text=True, capture_output=True, check=True, env=env
         )
@@ -176,10 +209,25 @@ class PolicyTests(unittest.TestCase):
             ('bash "scripts/restore_host_state.sh" restore formula node', "ask"),
             ("scripts/sync_formulas.sh --dry-run", "allow"),
             ("scripts/sync_formulas.sh --push node", "ask"),
+            ("bash scripts/sync_formulas.sh -c -p node", "ask"),
+            ('env AUTO_PUSH="true" bash scripts/sync_formulas.sh --commit node', "ask"),
+            ("export AUTO_PUSH=true && scripts/sync_formulas.sh node", "ask"),
+            ("AUTO_PUSH=false scripts/sync_formulas.sh node", "allow"),
+            ("cat scripts/build_bottle.sh", "allow"),
+            ("git diff -- scripts/build_bottle.sh", "allow"),
+            ('rg "release" scripts/release_lifecycle.sh', "allow"),
+            ("bash -n scripts/mirror_cask.sh", "allow"),
+            ("cat scripts/build_bottle.sh && bash scripts/build_bottle.sh node", "ask"),
+            ("cat scripts/build_bottle.sh | bash", "ask"),
         ]:
             with self.subTest(command=command):
                 result = self.run_hook("agent/guard", {"tool": "command", "text": command})
                 self.assertEqual(result["decision"], expected)
+
+    def test_sync_with_inherited_push_setting_requires_approval(self):
+        payload = {"tool": "command", "text": "scripts/sync_formulas.sh --commit node"}
+        result = self.run_hook("agent/guard", payload, AUTO_PUSH="true")
+        self.assertEqual(result["decision"], "ask")
 
     def test_codex_denies_secret_file_patch(self):
         private_path = Path("fixtures") / "signing.key"
@@ -188,6 +236,16 @@ class PolicyTests(unittest.TestCase):
             "tool_input": {"command": f"*** Update File: {private_path}\n@@\n"},
         })
         self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
+
+    def test_codex_checks_edit_and_write_destinations(self):
+        for name in ("Edit", "Write"):
+            for field in ("file_path", "filePath", "path"):
+                with self.subTest(name=name, field=field):
+                    event = {"tool_name": name, "tool_input": {field: "signing.key"}}
+                    result = self.run_hook("agent/hooks/codex-pretooluse", event)
+                    self.assertEqual(result["hookSpecificOutput"]["permissionDecision"], "deny")
+            event = {"tool_name": name, "tool_input": {"file_path": "notes.md", "content": "signing.key"}}
+            self.assertEqual(self.run_hook("agent/hooks/codex-pretooluse", event), {})
 
     def test_guard_denies_bare_private_filename(self):
         result = self.run_hook("agent/guard", {"tool": "command", "text": "cat signing.key"})

@@ -10,7 +10,7 @@ if [ -x /opt/homebrew/Library/Homebrew/vendor/portable-ruby/current/bin/ruby ]; 
   export PATH
 fi
 
-set -- --check json --check python
+set -- --staged --check json --check python
 missing=""
 
 if command -v shellcheck >/dev/null 2>&1; then

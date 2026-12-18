@@ -83,11 +83,9 @@ git log -n 2 --stat origin/main
 
 ### Rollback & release cleanup
 
-- **Draft release left behind after a failed push**: verify `isDraft` is `true` before deleting:
-  ```sh
-  gh release view "<tag>" --json isDraft
-  gh release delete "<tag>" --yes
-  ```
+- **Draft release after a failed run.** The publish step pushes the bot commit before publishing the draft. A failed step can leave a successful push. Inspect the run log and the `pushed` output, fetch the latest `origin/main`, and check the bot commit history and the package definition for the release tag, asset URL, and checksum.
+  - If the commit reached `main` or a package references the draft, preserve the assets. Verify their checksums and finish publishing against the pushed commit, or revert the reference before considering cleanup.
+  - Delete a draft only after confirming it belongs to the failed run, is still a draft, the associated commit was never pushed, and no package on `main` references it. If the push result or ownership is uncertain, preserve the draft and investigate.
 - **Bad published bottle or cask commit**: revert the bot commit on `main`, delete or replace the affected release asset/tag, and re-dispatch `build.yml` (using `-f force_source_build=true` if a mirrored binary was broken).
 - **Host state drift after an interrupted local build on the runner**:
   ```sh
@@ -108,7 +106,7 @@ git log -n 2 --stat origin/main
 # Full maintenance (update Intel /usr/local Homebrew, upgrade kegs, autoremove, cleanup)
 gh workflow run maintain-runner.yml -f upgrade_kegs=true -f cleanup=true
 
-# Cache cleanup only without upgrading kegs
+# Update Intel Homebrew, autoremove unused dependencies, and clean caches. Skip keg upgrades.
 gh workflow run maintain-runner.yml -f upgrade_kegs=false -f cleanup=true
 ```
 

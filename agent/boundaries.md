@@ -4,7 +4,7 @@
 
 The policy asks for approval before runner-changing Homebrew operations, bottle and cask build and publishing scripts, upstream sync with the push option, GitHub release operations or workflow dispatch, and destructive shell or Git commands. For a live change, follow the rehearsed procedures in [rollouts.md](rollouts.md) and identify the runner, package or workflow, the checks that will confirm success, and the recovery steps before requesting approval.
 
-The guard examines the paths and command text supplied by each client. The client's sandbox and normal permissions still apply.
+The guard checks Codex Edit and Write destinations and inspects command text for tap operations. Sync requests using `-p`, `--push`, or `AUTO_PUSH=true` require approval. Simple read-only commands such as `git diff` and `cat` can inspect tap scripts. Compound shell commands are checked conservatively. The client's sandbox and normal permissions still apply.
 
 ## Client setup
 
@@ -20,5 +20,7 @@ The adapters need Python 3 on the client's PATH. The Codex and Antigravity comma
 tools/verify --list
 tools/verify --all
 ```
+
+The pre-commit hook runs static checks on an isolated copy of staged files and uses Gitleaks on the staged diff. The full verifier scans tracked regular files for leaks even when their names look private. Untracked private files and symlinks are excluded.
 
 The Bash suites run with temporary fixtures and mocked Homebrew and GitHub commands. The Python suite also exercises the verifier, commit subjects, and subprocess hook payloads for Codex and Antigravity.
