@@ -105,10 +105,10 @@
     "last_updated": "2027-01-01T23:00:28Z"
   },
   "node": {
-    "version": "26.15.0",
-    "revision": 0,
-    "sha256": "6a70d0a20309415518a57d65a5ea687d7a5fc7c36ee9a69218aed09d35b2d9b7",
-    "last_updated": "2026-12-11T00:28:25Z"
+    "version": "26.15.1",
+    "revision": 3,
+    "sha256": "4f4475b7ef9f3982c18869017acc70aba0d4c667d65822e3acac2899b7212938",
+    "last_updated": "2027-01-01T23:00:53Z"
   },
   "tmux": {
     "version": "3.8a",
