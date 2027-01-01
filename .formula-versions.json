@@ -249,10 +249,10 @@
     "is_dependency": true
   },
   "lz4": {
-    "version": "1.11.1",
+    "version": "1.12.0",
     "revision": 0,
-    "sha256": "7f2c22723df560284fc7e643892b61fc4e8f15859fada61c4e20ca4aac9f0ef4",
-    "last_updated": "2026-12-11T00:28:23Z",
+    "sha256": "dee48155d6382ae1b446cf6bc4de7158bece1f67a61fdc434805e9400a093a55",
+    "last_updated": "2027-01-01T23:00:48Z",
     "is_dependency": true
   },
   "libffi": {
