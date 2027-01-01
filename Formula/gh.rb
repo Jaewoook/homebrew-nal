@@ -1,8 +1,8 @@
 class Gh < Formula
   desc "GitHub command-line tool"
   homepage "https://cli.github.com/"
-  url "https://github.com/cli/cli/archive/refs/tags/v2.106.1.tar.gz"
-  sha256 "d466990f0fd150049e82d780b4144f950bc40c1e163945f42909a26d7a882544"
+  url "https://github.com/cli/cli/archive/refs/tags/v2.108.0.tar.gz"
+  sha256 "930990fcedc2df8f434a0552c84619465bae4934713c04a5dc8286e5027d7b99"
   license "MIT"
   compatibility_version 1
   head "https://github.com/cli/cli.git", branch: "trunk"
@@ -10,12 +10,6 @@ class Gh < Formula
   livecheck do
     url :stable
     strategy :github_latest
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gh.2.106.1"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, sequoia: "0efa105498594cda0906344966f110522bc2f5dded58fa05a23ccd1cb56c1fd7"
   end
 
   depends_on "go" => :build
