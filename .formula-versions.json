@@ -263,10 +263,10 @@
     "is_dependency": true
   },
   "libnghttp2": {
-    "version": "1.71.0",
+    "version": "1.72.0",
     "revision": 0,
-    "sha256": "516c1fe7d49ddb0499c9071589d3f01a0fdb8f501eeb877d33cacacfca3cad9f",
-    "last_updated": "2026-12-11T00:28:20Z",
+    "sha256": "35c1d8974f9d9b7fe44cddd728df7699b234490dea80034143a559a04f5eaf59",
+    "last_updated": "2027-01-01T23:00:42Z",
     "is_dependency": true
   },
   "libuv": {
