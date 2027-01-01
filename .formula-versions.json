@@ -87,10 +87,10 @@
     "last_updated": "2026-10-13T23:56:28Z"
   },
   "coreutils": {
-    "version": "9.12",
-    "revision": 1,
-    "sha256": "435f9bdac6838c8664ead35b1a495191e0c6e0482f38cfbf8cb78cd29ea6cc74",
-    "last_updated": "2026-12-11T00:28:09Z"
+    "version": "9.13",
+    "revision": 0,
+    "sha256": "5a561f2f3270a8d52720a223977f03c54aa4209392254d9aa622dddd65de71b5",
+    "last_updated": "2027-01-01T23:00:26Z"
   },
   "mole": {
     "version": "1.76.0",
