@@ -93,10 +93,10 @@
     "last_updated": "2027-01-01T23:00:26Z"
   },
   "mole": {
-    "version": "1.76.0",
+    "version": "1.78.0",
     "revision": 0,
-    "sha256": "773b14dd4f8900b9a88cae13838bfa2d9c7ee737d0a86b00cf3604cf5e617709",
-    "last_updated": "2026-12-11T00:28:24Z"
+    "sha256": "cc88ef207a0e291b02f0f705292a4e1aa57e251cd2ffc1b536dbbce4a8da6c14",
+    "last_updated": "2027-01-01T23:00:50Z"
   },
   "ffmpeg": {
     "version": "9.1",
