@@ -69,10 +69,10 @@
     "last_updated": "2026-12-11T00:28:15Z"
   },
   "fzf": {
-    "version": "0.75.0",
+    "version": "0.77.0",
     "revision": 0,
-    "sha256": "b8cee4591a410e892766c30d669e99c619b644c2731e0825cfd06b63299bdb46",
-    "last_updated": "2026-12-11T00:28:12Z"
+    "sha256": "9eccd00274b5690f4f7f1306e9c4e8e70f972e51a6bc8b46208525dacaceab87",
+    "last_updated": "2027-01-01T23:00:31Z"
   },
   "git": {
     "version": "2.56.1",
