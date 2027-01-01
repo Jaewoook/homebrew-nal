@@ -65,8 +65,8 @@ end
 class Tmux < Formula
   desc "Terminal multiplexer"
   homepage "https://tmux.github.io/"
-  url "https://github.com/tmux/tmux/releases/download/3.8a/tmux-3.8a.tar.gz"
-  sha256 "fabf29af2d69e2760f3d07aed912f281907290a25ec4459e31e4b8cff154d0c9"
+  url "https://github.com/tmux/tmux/releases/download/3.8b/tmux-3.8b.tar.gz"
+  sha256 "689bbbcd98b9c70fdca7b40227548ee4d55bf158899a29e9002bdbe011e10e88"
   license "ISC"
   compatibility_version 1
 
@@ -74,12 +74,6 @@ class Tmux < Formula
     url :stable
     regex(/v?(\d+(?:\.\d+)+[a-z]?)/i)
     strategy :github_latest
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/tmux.3.8a"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "ac1fe7ed7de066c0795f85192674af30d640ccb0dcf7b7d7967d38e372eac888"
   end
 
   head do
