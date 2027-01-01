@@ -589,10 +589,10 @@
     "is_dependency": true
   },
   "fontconfig": {
-    "version": "2.18.4",
+    "version": "2.19.0",
     "revision": 0,
-    "sha256": "eeaa2c4247365c60b9a7d8f9e4334f5f718021f250f447117bb0e539f5f48d30",
-    "last_updated": "2026-12-11T00:28:46Z",
+    "sha256": "7841a40767933ad0069dd3714d91eb2d7b28bf97ed942bfa66dd2c699ed26eaa",
+    "last_updated": "2027-01-01T23:00:30Z",
     "is_dependency": true
   },
   "libx11": {
