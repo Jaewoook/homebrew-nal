@@ -673,10 +673,10 @@
     "is_dependency": true
   },
   "pkgconf": {
-    "version": "3.0.11",
+    "version": "3.0.12",
     "revision": 0,
-    "sha256": "c2450d7b966f425d7ca1c89bced346f7aa3dd88c9639648ec01c84fbe516a650",
-    "last_updated": "2026-12-11T00:28:55Z",
+    "sha256": "cf349858b4259079dc71aeb4a7e8a3393b795e351dff056815001a35348a250c",
+    "last_updated": "2027-01-01T23:00:56Z",
     "is_dependency": true
   },
   "jemalloc": {
