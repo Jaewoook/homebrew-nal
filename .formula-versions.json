@@ -221,10 +221,10 @@
     "is_dependency": true
   },
   "simdjson": {
-    "version": "5.4.1",
+    "version": "5.6.1",
     "revision": 0,
-    "sha256": "86d514d8dbf229b714484b7a73b8902ff3402961b72ae213c78fb3a93d63995e",
-    "last_updated": "2026-12-11T00:28:28Z",
+    "sha256": "0722b267c78e31946a05b75402fbb5cd1ed1f28ce28497bb839bbfd0b110487a",
+    "last_updated": "2027-01-01T23:00:59Z",
     "is_dependency": true
   },
   "readline": {
