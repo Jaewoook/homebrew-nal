@@ -65,17 +65,11 @@ end
 class Deno < Formula
   desc "Secure runtime for JavaScript and TypeScript"
   homepage "https://deno.com/"
-  url "https://github.com/denoland/deno/releases/download/v2.9.9/deno_src.tar.gz"
-  sha256 "c48174b9df60e734a2748b8c3b12d2302b26ab83675b2d1a7f1d79ac1b9edf01"
+  url "https://github.com/denoland/deno/releases/download/v2.9.10/deno_src.tar.gz"
+  sha256 "f8ab66f54dd4f559e97223da758146e2a6223adc69cefa340f2345db7d345110"
   license "MIT"
   compatibility_version 1
   head "https://github.com/denoland/deno.git", branch: "main"
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/deno.2.9.9"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "616b77a79828bcf5f52f8fee598f29e813ae0abb2884cb845322c0f7b28392f4"
-  end
 
   depends_on "cmake" => :build
   depends_on "lld" => :build
