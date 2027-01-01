@@ -65,22 +65,15 @@ end
 class Libgit2 < Formula
   desc "C library of Git core methods that is re-entrant and linkable"
   homepage "https://libgit2.org/"
-  url "https://github.com/libgit2/libgit2/archive/refs/tags/v1.9.7.tar.gz"
-  sha256 "1a4fbe7589e814777ae76b64734ad80f4ecad22cd33a22682a2aaea4ae5375e7"
+  url "https://github.com/libgit2/libgit2/archive/refs/tags/v2.0.0.tar.gz"
+  sha256 "8abf4c52a1494031a50ba2e9627027dee21a0c8b146b83b4c913eec21d9782f5"
   license "GPL-2.0-only" => { with: "GCC-exception-2.0" }
-  revision 3
-  compatibility_version 1
+  compatibility_version 2
   head "https://github.com/libgit2/libgit2.git", branch: "main"
 
   livecheck do
     url :stable
     strategy :github_latest
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libgit2.1.9.7_3"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "d33988ac315e01adbfaf90ba572e76b49b8931376e19ae3878a373e15d0820f1"
   end
 
   depends_on "cmake" => :build
@@ -98,7 +91,7 @@ class Libgit2 < Formula
 
   def install
     # Remove bundled libraries
-    rm_r(Dir["deps/*"] - ["deps/ntlmclient", "deps/xdiff"])
+    rm_r(Dir["deps/*"] - ["deps/ntlmclient", "deps/reftable", "deps/xdiff"])
 
     args = %w[
       -DBUILD_EXAMPLES=OFF
@@ -108,8 +101,11 @@ class Libgit2 < Formula
       -DUSE_HTTP_PARSER=llhttp
       -DUSE_SSH=ON
     ]
-    # TODO: Switch to USE_REGEX in 1.10
-    args << "-DREGEX_BACKEND=pcre2" if OS.linux?
+    if OS.linux?
+      args << "-DUSE_REGEX=pcre2"
+      # Avoid opportunistic linkage with `krb5`
+      args << "-DUSE_AUTH_NEGOTIATE=OFF"
+    end
 
     system "cmake", "-S", ".", "-B", "build", "-DBUILD_SHARED_LIBS=ON", *args, *std_cmake_args
     system "cmake", "--build", "build"
@@ -132,10 +128,9 @@ class Libgit2 < Formula
         return 0;
       }
     C
-    libssh2 = Formula["libssh2"]
     flags = %W[
       -I#{include}
-      -I#{libssh2.opt_include}
+      -I#{formula_opt_include("libssh2")}
       -L#{lib}
       -lgit2
     ]

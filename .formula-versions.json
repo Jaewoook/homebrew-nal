@@ -659,10 +659,10 @@
     "is_dependency": true
   },
   "libgit2": {
-    "version": "1.9.7",
-    "revision": 3,
-    "sha256": "cc1f9e0adddacab6e6a1bdc1d9d40083de6a830a0bbc822c9e7ef5d228004fba",
-    "last_updated": "2026-12-11T00:28:53Z",
+    "version": "2.0.0",
+    "revision": 0,
+    "sha256": "19d38f06ab026341db21bc304ef5ea80080cd2ff9ccee36e0c016cb92173e8e5",
+    "last_updated": "2027-01-01T23:00:40Z",
     "is_dependency": true
   },
   "libssh2": {
@@ -724,5 +724,12 @@
     "revision": 0,
     "sha256": "5b23661ef778a46a7b442363a41b0b5f495aba8e4d0e6364cbaaaa6472383a72",
     "last_updated": "2026-12-13T06:21:35Z"
+  },
+  "libgit2@1.9": {
+    "version": "1.9.8",
+    "revision": 0,
+    "sha256": "b8d8f3f1ce83031156a7711f813ce1fbb2b96a13abed01bb20dfacb66d872f9e",
+    "last_updated": "2027-01-01T23:00:40Z",
+    "is_versioned": true
   }
 }
