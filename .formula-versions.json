@@ -131,9 +131,9 @@
   },
   "ada-url": {
     "version": "4.1.1",
-    "revision": 1,
-    "sha256": "011df1f8103c2ecc319f608a6db07bb0a0065a897a15c39b69b4597f7b9aceed",
-    "last_updated": "2026-12-11T00:28:07Z",
+    "revision": 2,
+    "sha256": "55268bc0988264c4c822e0af1b00e535811fd3d2d029bd394880c5ac7de873d9",
+    "last_updated": "2027-01-01T23:00:23Z",
     "is_dependency": true
   },
   "fmt": {
