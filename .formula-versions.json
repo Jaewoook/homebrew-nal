@@ -297,10 +297,10 @@
     "is_dependency": true
   },
   "jpeg-turbo": {
-    "version": "3.2.1",
+    "version": "3.2.2",
     "revision": 0,
-    "sha256": "a9839e669928c7ee0666c10f85e11d2c55f60986c58ff0c835845863f71af11b",
-    "last_updated": "2026-12-11T00:28:18Z",
+    "sha256": "0240b123f5a2cc167e3270cefde64e9325711d0cb4b27d2919732670813c3c52",
+    "last_updated": "2027-01-01T23:00:37Z",
     "is_dependency": true
   },
   "libtiff": {
