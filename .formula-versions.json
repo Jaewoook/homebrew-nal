@@ -714,10 +714,10 @@
     "last_updated": "2027-01-01T23:00:25Z"
   },
   "cmake": {
-    "version": "4.5.1",
+    "version": "4.5.2",
     "revision": 0,
-    "sha256": "f12a85beb3e6bb6025f1209f45eb4a40d3a483f99c7100e39bf63c2fbce6ca57",
-    "last_updated": "2026-12-13T06:19:40Z"
+    "sha256": "4c86de5773cb6b7e79176f7148bc8115cf7c5fd99e61a4cd1db5a89aa6aa7da0",
+    "last_updated": "2027-01-01T23:00:25Z"
   },
   "libyaml": {
     "version": "0.2.7",
