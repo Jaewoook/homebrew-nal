@@ -346,10 +346,10 @@
     "is_dependency": true
   },
   "glib": {
-    "version": "2.90.2",
+    "version": "2.90.3",
     "revision": 0,
-    "sha256": "a3f0dd2461f07b56abfd00d166974b9fc656c0b201045c30c9a6d2dba2045baf",
-    "last_updated": "2026-12-11T00:28:14Z",
+    "sha256": "f9ad60dbd81cec8c6c0937e4080c78ce8f66d06a9aa039604e7371837e0c42d2",
+    "last_updated": "2027-01-01T23:00:34Z",
     "is_dependency": true
   },
   "graphite2": {

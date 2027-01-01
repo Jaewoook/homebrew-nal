@@ -67,8 +67,8 @@ class Glib < Formula
 
   desc "Core application library for C"
   homepage "https://docs.gtk.org/glib/"
-  url "https://download.gnome.org/sources/glib/2.90/glib-2.90.2.tar.xz"
-  sha256 "edf473b4f5ee70a31d2410622ee605dc4a2c8c46dbc0ec53c9abbaf3960232fd"
+  url "https://download.gnome.org/sources/glib/2.90/glib-2.90.3.tar.xz"
+  sha256 "03210c169b2e5f122fd7e12070c7423f4fbf9139cecdeb9c6a11ef4d46773574"
   license "LGPL-2.1-or-later"
   compatibility_version 1
 
@@ -78,12 +78,6 @@ class Glib < Formula
   livecheck do
     url :stable
     regex(/glib[._-]v?(\d+\.\d*[02468](?:\.\d+)*)\.t/i)
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/glib.2.90.2"
-    rebuild 1
-    sha256 sequoia: "66b913b222252046c5e96468e15be49396d738bb223a4fa9f05061327bdd807a"
   end
 
   depends_on "bison" => :build # for gobject-introspection
@@ -104,8 +98,7 @@ class Glib < Formula
   end
 
   on_linux do
-    depends_on "dbus"
-    depends_on "util-linux"
+    depends_on "util-linux" # for libmount
     depends_on "zlib-ng-compat"
   end
 
