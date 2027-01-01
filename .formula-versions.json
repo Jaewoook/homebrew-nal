@@ -193,10 +193,10 @@
     "is_dependency": true
   },
   "merve": {
-    "version": "1.2.3",
+    "version": "1.2.4",
     "revision": 0,
-    "sha256": "a378fe45ea61d677fc341f7666a099e148f26654df80b7f593029e6205d13230",
-    "last_updated": "2026-12-11T00:28:23Z",
+    "sha256": "1a0374caaa3f4db8abe21e719472f640012f076aee604f5b1a0f525d9555dddd",
+    "last_updated": "2027-01-01T23:00:49Z",
     "is_dependency": true
   },
   "nbytes": {
