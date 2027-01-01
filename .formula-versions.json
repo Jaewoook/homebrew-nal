@@ -27,9 +27,9 @@
   },
   "gnupg": {
     "version": "2.5.24",
-    "revision": 1,
-    "sha256": "cb39cf745dea2547a67bb6e78175a6b29c0faa6f4c7ea5f0ad367a7e01f44d00",
-    "last_updated": "2026-12-11T00:28:15Z"
+    "revision": 2,
+    "sha256": "2a904b9a97c95381ccb867f3ea4a68e9c418b645fa0a7559e403c3c6ae53b3b7",
+    "last_updated": "2027-01-01T23:00:34Z"
   },
   "gdb": {
     "version": "18.1",
