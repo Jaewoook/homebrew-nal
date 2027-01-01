@@ -66,13 +66,12 @@ class Llvm < Formula
   desc "Next-gen compiler infrastructure"
   homepage "https://llvm.org/"
   license "Apache-2.0" => { with: "LLVM-exception" }
-  revision 1
   compatibility_version 2
   head "https://github.com/llvm/llvm-project.git", branch: "main"
 
   stable do
-    url "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.7/llvm-project-23.1.7.src.tar.xz"
-    sha256 "dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c"
+    url "https://github.com/llvm/llvm-project/releases/download/llvmorg-23.1.8/llvm-project-23.1.8.src.tar.xz"
+    sha256 "3c29e3e3f31b01df916fabbbf3590bb1901e6e88f96daa1891f9722a33916433"
 
     # Fix triple config loading for clang-cl
     patch do
@@ -85,12 +84,6 @@ class Llvm < Formula
   livecheck do
     url :stable
     regex(/^llvmorg[._-]v?(\d+(?:\.\d+)+)$/i)
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/llvm.23.1.7_1"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "6b7e0aab57949aa091a8ab934ec45f2fb9769afe815149a35e791fb656f0fa7a"
   end
 
   keg_only :provided_by_macos
@@ -518,7 +511,8 @@ class Llvm < Formula
           file_type = Utils.safe_popen_read("file", "--brief", bc_file)
           next false unless file_type.match?(/^LLVM (IR )?bitcode/)
 
-          system bin/"clang", "-fno-lto", "-Wno-unused-command-line-argument",
+          # Clang defaults to `-O0`, so match the optimisation level of the LTO build.
+          system bin/"clang", "-O3", "-fno-lto", "-Wno-unused-command-line-argument",
                               "-x", "ir", bc_file, "-c", "-o", bc_file
           true
         end
@@ -551,20 +545,22 @@ class Llvm < Formula
     on_macos do
       s += <<~EOS
 
-        Using `clang`, `clang++`, etc., requires a CLT installation at `/Library/Developer/CommandLineTools`.
-        If you don't want to install the CLT, you can write appropriate configuration files pointing to your
-        SDK at ~/.config/clang.
+        To use `clang` or `clang++`, install the Command Line Tools at
+        `/Library/Developer/CommandLineTools` or specify your SDK path in
+        Clang's configuration files in ~/.config/clang.
 
-        To use the bundled libunwind please use the following LDFLAGS:
+        Use the versions of libunwind and libc++ provided by macOS unless
+        your project requires LLVM's bundled libraries.
+
+        For LLVM's libunwind alone, set:
           LDFLAGS="-L#{opt_lib}/unwind -lunwind"
 
-        To use the bundled libc++ please use the following LDFLAGS:
+        For LLVM's libc++ and libunwind, set:
           LDFLAGS="-L#{opt_lib}/c++ -L#{opt_lib}/unwind -lunwind"
-        Features newer than system libc++ will require the following define to enable
-        (support for this may be removed in a future major LLVM release):
-          CPPFLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"
 
-        NOTE: You probably want to use the libunwind and libc++ provided by macOS unless you know what you're doing.
+        To use features newer than the system libc++, also set:
+          CPPFLAGS="-D_LIBCPP_DISABLE_AVAILABILITY"
+        A future major LLVM release may drop support for this flag.
       EOS
     end
 
