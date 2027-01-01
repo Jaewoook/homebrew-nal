@@ -435,10 +435,10 @@
     "is_dependency": true
   },
   "sdl2-compat": {
-    "version": "2.32.74",
+    "version": "2.32.76",
     "revision": 0,
-    "sha256": "f56f32cc4c62b712c83499a2e99e9ff4e9333ad40349799868d14082d16b9faf",
-    "last_updated": "2026-12-11T00:28:37Z",
+    "sha256": "db45da190a680156f664cb04dd413148e84289f3294acf3a0497a153bbd1f93d",
+    "last_updated": "2027-01-01T23:00:58Z",
     "is_dependency": true
   },
   "sdl3": {

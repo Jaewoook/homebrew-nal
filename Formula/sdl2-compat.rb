@@ -65,17 +65,11 @@ end
 class Sdl2Compat < Formula
   desc "SDL2 compatibility layer that uses SDL3 behind the scenes"
   homepage "https://github.com/libsdl-org/sdl2-compat"
-  url "https://github.com/libsdl-org/sdl2-compat/releases/download/release-2.32.74/sdl2-compat-2.32.74.tar.gz"
-  sha256 "ec68abde77e2e459c8abc4f9587b8976b5d2a657b2bfda2fb3a079b0f8924588"
+  url "https://github.com/libsdl-org/sdl2-compat/releases/download/release-2.32.76/sdl2-compat-2.32.76.tar.gz"
+  sha256 "36494b2094f0db24abdc8881c00ac584dc2e2b610d32cb2ffcd6aeac61eea936"
   license "Zlib"
   compatibility_version 1
   head "https://github.com/libsdl-org/sdl2-compat.git", branch: "main"
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/sdl2-compat.2.32.74"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "d3e713ba6905c89b059b6a33865b7e6f9acc415e2cd5ef15c227908ff3aaa8db"
-  end
 
   depends_on "cmake" => :build
   depends_on "jaewoook/nal/sdl3" => :no_linkage
