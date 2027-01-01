@@ -65,21 +65,15 @@ end
 class Simdutf < Formula
   desc "Unicode conversion routines, fast"
   homepage "https://simdutf.github.io/simdutf/"
-  url "https://github.com/simdutf/simdutf/archive/refs/tags/v9.5.1.tar.gz"
-  sha256 "c04207d091ad016f2b770f54b27987b9180e4dc303e758b990e7573d28eefa0d"
+  url "https://github.com/simdutf/simdutf/archive/refs/tags/v9.6.0.tar.gz"
+  sha256 "ed3d1a58a617bd377ee146bc55aed914cd87c6cecfffa2304ba34717199ca276"
   license any_of: ["Apache-2.0", "MIT"]
-  compatibility_version 9
+  compatibility_version 10
   head "https://github.com/simdutf/simdutf.git", branch: "master"
 
   livecheck do
     url :stable
     regex(/^v?(\d+(?:\.\d+)+)$/i)
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/simdutf.9.5.1"
-    rebuild 1
-    sha256 cellar: :any, sequoia: "2886533e1a98a3b53ecf77341038cebc5cefb242187c6bf93be0b94e42f9ffcd"
   end
 
   depends_on "aklomp-base64" => :build
