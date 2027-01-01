@@ -463,10 +463,10 @@
     "is_dependency": true
   },
   "x265": {
-    "version": "4.3",
+    "version": "4.4",
     "revision": 0,
-    "sha256": "364970ccc64b5f0d6ee7010e05b07ba5fc94ea26e362146d45cdc6b5e916e9ca",
-    "last_updated": "2026-12-11T00:28:38Z",
+    "sha256": "846e3cd670933a36493d12d7ad19b0478d3eca81f71d0dca25e1f42779289391",
+    "last_updated": "2027-01-01T23:01:03Z",
     "is_dependency": true
   },
   "mpfr": {
