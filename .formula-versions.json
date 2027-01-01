@@ -393,10 +393,10 @@
     "is_dependency": true
   },
   "dav1d": {
-    "version": "1.5.5",
+    "version": "1.6.0",
     "revision": 0,
-    "sha256": "4cda8b2cd3053765f56b1823037b6783c8b5ba41d1b00f463753216cd0f4db22",
-    "last_updated": "2026-12-11T00:28:35Z",
+    "sha256": "5c0cbe57000d0a9d57ca54220301c59f9d190d94ca7bf86706dccc9c1f252ea1",
+    "last_updated": "2027-01-01T23:00:27Z",
     "is_dependency": true
   },
   "lame": {
