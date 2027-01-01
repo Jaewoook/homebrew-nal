@@ -75,10 +75,10 @@
     "last_updated": "2027-01-01T23:00:31Z"
   },
   "git": {
-    "version": "2.56.1",
+    "version": "2.98.0",
     "revision": 0,
-    "sha256": "cb7f86e5e39dac718c8b4ade45a373a976226c836b9a7098834e584c6dedc1cf",
-    "last_updated": "2026-12-11T00:28:14Z"
+    "sha256": "63928ed18eed3305456a411b8cdcd5c50dcbca4ab0da6e91dbb002423a84f459",
+    "last_updated": "2027-01-01T23:00:33Z"
   },
   "jq": {
     "version": "1.8.2",
