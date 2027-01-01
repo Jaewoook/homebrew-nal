@@ -1,20 +1,14 @@
 class Xorgproto < Formula
   desc "X.Org: Protocol Headers"
   homepage "https://www.x.org/"
-  url "https://xorg.freedesktop.org/archive/individual/proto/xorgproto-2026.1.tar.gz"
-  sha256 "7fa90e48cbaca6bc4c99d176e88c5c147ab0ed42358e14a0869ee9c8a610ae7e"
+  url "https://xorg.freedesktop.org/archive/individual/proto/xorgproto-2026.2.tar.gz"
+  sha256 "0e015dd622e1e06fc6dade914623a4ab3438e2010d7462ac9b920b0b07de1ac1"
   license "MIT"
   compatibility_version 1
 
   livecheck do
     url :stable
     regex(/href=.*?xorgproto[._-]v?(\d+\.\d+(?:\.([0-8]\d*?)?\d(?:\.\d+)*)?)\.t/i)
-  end
-
-  bottle do
-    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/xorgproto.2026.1"
-    rebuild 1
-    sha256 cellar: :any_skip_relocation, sequoia: "04e7a2ea9bb1fac407a5973353145aaece567f95892c71e2c30d57db24197937"
   end
 
   depends_on "pkgconf" => [:build, :test]

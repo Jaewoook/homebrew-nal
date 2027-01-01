@@ -617,10 +617,10 @@
     "is_dependency": true
   },
   "xorgproto": {
-    "version": "2026.1",
+    "version": "2026.2",
     "revision": 0,
-    "sha256": "212b906e1c1deecac5fc3e8c6783047f9a4cdebed398d45de3fcb23aae9959de",
-    "last_updated": "2026-12-11T00:28:48Z",
+    "sha256": "1aa2872705059f8cc7192cccb4e5dbee7dd4e7d7fae98192378f473306035852",
+    "last_updated": "2027-01-01T23:01:03Z",
     "is_dependency": true
   },
   "libxdmcp": {
