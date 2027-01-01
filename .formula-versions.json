@@ -708,10 +708,10 @@
     "is_dependency": true
   },
   "cloudflared": {
-    "version": "2026.12.0",
+    "version": "2026.12.2",
     "revision": 0,
-    "sha256": "16f4430c29193ecb55f16ceeaab6cb42437aeb48fad65a99b0759ec40f05986a",
-    "last_updated": "2026-12-13T06:19:08Z"
+    "sha256": "e90306a2d6db32d9f0daad920270aaecbc9bed56664b841fbca89a6ae3f502c3",
+    "last_updated": "2027-01-01T23:00:25Z"
   },
   "cmake": {
     "version": "4.5.1",
