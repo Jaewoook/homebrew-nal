@@ -7,6 +7,12 @@ class Fzf < Formula
   compatibility_version 1
   head "https://github.com/junegunn/fzf.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/fzf.0.77.0"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "44962fd3f122fb27ebd43ae08bdc03cebd41b30d904a741cc9a4903be22718f8"
+  end
+
   depends_on "go" => :build
 
   uses_from_macos "ncurses"
