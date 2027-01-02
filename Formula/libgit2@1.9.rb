@@ -75,6 +75,12 @@ class Libgit2AT19 < Formula
     regex(/^v?(1\.9(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libgit2@1.9.1.9.8"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "3cbc076dea241f9c7bf2dfd7b904743236881c90975bee140513311784ab90dd"
+  end
+
   keg_only :versioned_formula
 
   depends_on "cmake" => :build
