@@ -13,6 +13,12 @@ class Pkgconf < Formula
     regex(/href=.*?pkgconf[._-]v?(\d+\.\d+(?:\.[1-8]?\d(?:\.\d+)*)?)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/pkgconf.3.0.12"
+    rebuild 1
+    sha256 sequoia: "668f8fbc841b630cb90b643a6a232888a4ad11b8b5ad10d1cbc198a4dbb8cc6f"
+  end
+
   head do
     url "https://github.com/pkgconf/pkgconf.git", branch: "main"
 
