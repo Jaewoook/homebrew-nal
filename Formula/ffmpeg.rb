@@ -80,6 +80,12 @@ class Ffmpeg < Formula
     regex(/href=.*?ffmpeg[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/ffmpeg.9.1_1"
+    rebuild 1
+    sha256 sequoia: "dca5de97f1746c576bec82be74bf0472f0924aa001e8e7a03d3ae0771e55a972"
+  end
+
   depends_on "pkgconf" => :build
 
   # Only add dependencies required for dependents in homebrew-core
