@@ -12,6 +12,12 @@ class Gh < Formula
     strategy :github_latest
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/gh.2.108.0"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "3a860805d0d167b3f996ced7b389110da6dde22feee63845de1a4792b55fa542"
+  end
+
   depends_on "go" => :build
 
   allow_network_access! :build
