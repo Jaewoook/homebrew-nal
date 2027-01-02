@@ -71,6 +71,12 @@ class Coreutils < Formula
   license "GPL-3.0-or-later"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/coreutils.9.13"
+    rebuild 1
+    sha256 sequoia: "2dfb20715ced0277e35f9f6cab91b49071d503b94681fc567daef707c07998c0"
+  end
+
   head do
     url "https://git.savannah.gnu.org/git/coreutils.git", branch: "master"
 
