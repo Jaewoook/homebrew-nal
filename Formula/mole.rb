@@ -12,6 +12,12 @@ class Mole < Formula
     regex(/^v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/mole.1.78.0"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "a35c7140b13ce8f3ebfb0a4d40dd1879265f8db516f570483ae4227fb0d95fef"
+  end
+
   depends_on "go" => :build
   depends_on :macos
 
