@@ -148,6 +148,12 @@ class Rust < Formula
     end
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/rust.1.101.0_1"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "5d78807ef17533c6e4f42f82c901a74c6c74e863120f79ac99b3f5f1ebb18a65"
+  end
+
   depends_on "jaewoook/nal/libgit2@1.9" # TODO: migrate to `libgit2`, https://github.com/rust-lang/rust/issues/167894
   depends_on "jaewoook/nal/libssh2"
   depends_on "jaewoook/nal/llvm"
