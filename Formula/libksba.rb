@@ -75,6 +75,12 @@ class Libksba < Formula
     regex(/href=.*?libksba[._-]v?(\d+(?:\.\d+)+)\.t/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/libksba.1.9.3"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "24a42f70c67dac03148d2406d57bb91fe5ed2c34f172ee9b5ef13b4ff30fa4b4"
+  end
+
   depends_on "jaewoook/nal/libgpg-error"
 
   deny_network_access!
