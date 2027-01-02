@@ -6,6 +6,12 @@ class Dav1d < Formula
   license "BSD-2-Clause"
   compatibility_version 1
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/dav1d.1.6.0"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "449ef939143218fcc4774782f0c1ab20b5519dc4b035904b48beb7eeead9448a"
+  end
+
   depends_on "meson" => :build
   depends_on "ninja" => :build
 
