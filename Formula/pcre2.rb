@@ -11,6 +11,12 @@ class Pcre2 < Formula
     regex(/^pcre2[._-]v?(\d+(?:\.\d+)+)$/i)
   end
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/pcre2.10.50"
+    rebuild 1
+    sha256 cellar: :any, sequoia: "eefea8871cb9793ceb4eea0ac5433dcf87097e76f18ad3cd7ffe97144c7c4506"
+  end
+
   head do
     url "https://github.com/PCRE2Project/pcre2.git", branch: "main"
 
