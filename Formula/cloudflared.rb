@@ -6,6 +6,12 @@ class Cloudflared < Formula
   license "Apache-2.0"
   head "https://github.com/cloudflare/cloudflared.git", branch: "master"
 
+  bottle do
+    root_url "https://github.com/Jaewoook/homebrew-nal/releases/download/cloudflared.2026.12.2"
+    rebuild 1
+    sha256 cellar: :any_skip_relocation, sequoia: "d0019304103b7dc42561fb0826a016ab9a5d35cf8ceaf8eb8deac48c67d73251"
+  end
+
   depends_on "go" => :build
 
   deny_network_access!
